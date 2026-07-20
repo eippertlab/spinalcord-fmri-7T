@@ -4,6 +4,7 @@ import pandas as pd
 import nibabel as nib
 import seaborn as sns
 import matplotlib.pyplot as plt
+from scipy.stats import ttest_ind, levene
 
 main_path = '/data/pt_02661_raw/Heatpain/derivatives'
 screening_path = '/data/pt_02616/data/derivatives'
@@ -193,4 +194,28 @@ fig.savefig(os.path.join(main_path, 'results', 'dice_coeff_dataset2_with_connect
             transparent=True, bbox_inches='tight', format='svg')
 plt.show()
 
+# Stats
+print('Screening dataset mean: {}'.format(round(np.mean(df_screening['dice']), 3)))
+print('Screening dataset std: {}'.format(round(np.std(df_screening['dice']), 3)))
+print('Selected dataset mean: {}'.format(round(np.mean(df_selected['dice']), 3)))
+print('Selected dataset std: {}'.format(round(np.std(df_selected['dice']), 3)))
 
+stat, p_value = levene(screening['dice'], selected['dice'])
+if p_value < 0.05:
+    print('Variances are not equal, p-value: {}'.format(round(p_value,3)))
+    equal_var = False
+else:
+    print('Variances are equal, p-value: {}'.format(round(p_value,3)))
+    equal_var = True
+t_test = ttest_ind(screening['dice'], selected['dice'], 
+                   alternative='less', equal_var=equal_var)
+print('T value: {}'.format(round(t_test.statistic, 3)))
+print('p value: {}'.format(t_test.pvalue))
+print('DF: {}'.format(round(t_test.df, 3)))
+
+# Calculate Cohen's d manually
+n1, n2 = len(screening['dice']), len(selected['dice'])
+var1, var2 = np.var(screening['dice'], ddof=1), np.var(selected['dice'], ddof=1)
+sp = np.sqrt(((n1 - 1) * var1 + (n2 - 1) * var2) / (n1 + n2 - 2))
+cohens_d = (np.mean(screening['dice']) - np.mean(selected['dice'])) / sp
+print('Cohens D: {}'.format(round(cohens_d, 3)))

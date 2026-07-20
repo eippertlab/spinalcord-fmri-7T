@@ -5,7 +5,7 @@ import os
 import matplotlib as mpl
 import matplotlib.pyplot as plt
 import seaborn as sns
-from scipy.stats import t
+from scipy.stats import t, ttest_rel
 
 data_path = '/data/pt_02661_raw/Heatpain/derivatives/group_analysis'
 result_path = '/data/pt_02661_raw/Heatpain/derivatives/results/vasa'
@@ -79,3 +79,22 @@ plt.savefig(os.path.join(result_path,
                          'vasa_tvalues_scatter_{}_{}.svg'.format(design, mask)), 
             transparent=True, bbox_inches='tight', format='svg')
 plt.show()
+
+
+# Stats
+print('Without VASA mean: {}'.format(round(np.mean(df_thresh['without']), 3)))
+print('Without VASA std: {}'.format(round(np.std(df_thresh['without']), 3)))
+print('VASA mean: {}'.format(round(np.mean(df_thresh['vasa']), 3)))
+print('VASA std: {}'.format(round(np.std(df_thresh['vasa']), 3)))
+
+t_test = ttest_rel(df_thresh['without'], df_thresh['vasa'], 
+                   alternative='less')
+print('T value: {}'.format(round(t_test.statistic, 3)))
+print('p value: {}'.format(t_test.pvalue))
+print('DF: {}'.format(round(t_test.df, 3)))
+
+# Calculate Cohen's d manually
+# Calculate the mean difference and standard deviation of the differences
+std_diff = np.std(df_thresh['without'] - df_thresh['vasa'], ddof=1)
+cohens_d = (np.mean(df_thresh['without']) - np.mean(df_thresh['vasa'])) / std_diff
+print('Cohens D: {}'.format(round(cohens_d, 3)))

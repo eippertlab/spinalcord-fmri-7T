@@ -5,6 +5,7 @@ import nibabel as nib
 import matplotlib.pyplot as plt
 from matplotlib import colormaps
 import seaborn as sns
+from scipy.stats import pearsonr, ttest_1samp
 
 data_path = '/data/pt_02661_raw/Heatpain/derivatives'
 result_path = '/data/pt_02661_raw/Heatpain/derivatives/results/even_odd'
@@ -39,6 +40,7 @@ sns.set_style("ticks")
 selected_slices_even = []
 selected_slices_odd = []
 correlations = []
+p_values = []
 voxelwise_correlations = []
 
 for isub in subjects:
@@ -111,7 +113,9 @@ for isub in subjects:
     df_even = df_even.dropna(axis=0)
     df_odd = df_odd.dropna(axis=0)
     correlation = np.corrcoef(df_even['value'], df_odd['value'])[0][1]
+    p_value = pearsonr(df_even['value'], df_odd['value'])[1]
     correlations.append(correlation)
+    p_values.append(p_value)
     
     if plot_single_sub:
         # check which slice is in which segment 
@@ -167,8 +171,20 @@ for isub in subjects:
                     transparent=True, format='svg', bbox_inches='tight')
         plt.show()
     
-print(correlations)
+#print(correlations)
+print('Average correlation:')
 print(np.mean(correlations))
+print('SD of correlations:')
+print(np.std(correlations))
+
+print('Range of r-values: {} to {}'.format(min(correlations), max(correlations)))
+print('Range of p-values: {} to {}'.format(min(p_values), max(p_values)))
+
+t_test = ttest_1samp(correlations, 0, alternative='greater')
+print('T value: {}'.format(round(t_test.statistic, 3)))
+print('p value: {}'.format(t_test.pvalue))
+print('DF: {}'.format(round(t_test.df, 3)))
+print('Cohens d: {}'.format(round(np.mean(correlations)/np.std(correlations),3)))
 
 if plot_correlations:
     corr_df = pd.DataFrame({'correlation': correlations})
@@ -198,7 +214,7 @@ if plot_correlations:
     # `side` param requires matplotlib 3.9+
     a = sns.boxplot(ax=ax2, y=corr_df['correlation'], 
                     x=np.repeat(positions[1], corr_df.values.shape[0]),
-                    showfliers=False, width=0.2, color='gray')
+                    showfliers=True, width=0.2, color='gray')
     for patch in a.patches:
         r, g, b, al = patch.get_facecolor()
         patch.set_facecolor((r, g, b, 0.7))
