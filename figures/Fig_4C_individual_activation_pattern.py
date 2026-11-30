@@ -22,6 +22,7 @@ make_plot = True
 # C5 ends at z=882 and C8 starts at z=756 --> take only these
 min_z = 755
 max_z = 883
+first_z = min_z + 1
 C6 = [819, 849]
 C7 = [788, 818]
 
@@ -77,9 +78,9 @@ if make_plot:
                 yticklabels=False, cbar_kws={'label': 'beta'})
     middle_points = []
     for i, segment in segment_df.iterrows():
-        plt.axhline(y=segment['start'] - min_z, color='black', linestyle='--')
-        middle_points.append(segment['start'] - min_z + (segment['end'] - segment['start'])/2)
-    plt.axhline(y=segment_df.loc[segment_df['label'] == 'C5', 'end'][0] - min_z, color='black', linestyle='--')
+        plt.axhline(y=segment['start'] - first_z, color='black', linestyle='--')
+        middle_points.append((segment['start'] + segment['end'] + 1) / 2 - first_z)
+    plt.axhline(y=segment_df.loc[segment_df['label'] == 'C5', 'end'][0] + 1 - first_z, color='black', linestyle='--')
     ax.set_ylim([max_z - min_z, -1])
     ax.set_yticks(middle_points, labels=segment_df['label'])
     ax.invert_yaxis()

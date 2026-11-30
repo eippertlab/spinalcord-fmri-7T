@@ -23,7 +23,7 @@ my_color = 'black'
 design = 'onset'  # block onset
 smooth = 'no_smooth'  # 2mm_susan no_smooth
 dataset = 'both'  # dataset2 dataset3 both
-variant = 'vasa2_lsm2x2x2'
+variant = 'vasa2'
 
 atlas_names = ['L7ToL10', 'L5L6', 'L3L4', 'L1L2']
 
@@ -69,7 +69,7 @@ for atlas in atlas_names:
     std_dev = np.std(data, ddof=1)
     cohen_d_value = mean_diff/std_dev
     print('Cohens D: {}'.format(cohen_d_value))
-    # Bayes factor (one sided)
+    # Bayes factor (two-sided)
     bf10 = float(pg.bayesfactor_ttest(res.statistic, nx=len(data), r=0.707))
     print('BF10 = {:.3g}, B01 = {:.3g}'.format(bf10, 1/bf10))
     # Wilcoxon as robustness check when normality fails

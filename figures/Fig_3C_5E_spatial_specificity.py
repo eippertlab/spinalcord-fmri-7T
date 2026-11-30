@@ -19,7 +19,7 @@ project_dir = '/data/pt_02661_raw/Heatpain/derivatives/group_analysis'
 out_dir = '/data/pt_02661_raw/Heatpain/derivatives/results/spatial_specificity'
 
 dataset = 'both'
-design = 'block_design_2mm_susan_vasa'
+design = 'block_design_2mm_susan_vasa2'
 stat = 'tfce'
 thresh = 0.05
 

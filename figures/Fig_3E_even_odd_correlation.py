@@ -15,7 +15,7 @@ if not os.path.exists(out_dir):
     os.makedirs(out_dir)
 
 dataset = 'both'
-design = 'block_design_2mm_susan_vasa2_even_odd'
+design = 'block_design_2mm_susan_even_odd_vasa2'
 my_color = 'black'
 
 vr_color = [130/255, 193/255, 240/255]  # bright blue
@@ -38,19 +38,10 @@ def get_dataframe(mask):
     mask = nib.load(my_mask)
     mask_data = mask.get_fdata()
 
-    # use the mask to mask the cope image
-    even_masked = even_data.copy()
-    even_masked[mask_data == 0] = np.nan
-    odd_masked = odd_data.copy()
-    odd_masked[mask_data == 0] = np.nan
-
-    # flatten data
-    even_flat = even_masked.flatten()
-    odd_flat = odd_masked.flatten()
-
-    # does it take out the same voxel?
-    even = even_flat[~np.isnan(even_flat)]
-    odd = odd_flat[~np.isnan(odd_flat)]
+    # one shared selection: inside the mask and finite in both maps
+    keep = (mask_data > 0) & np.isfinite(even_data) & np.isfinite(odd_data)
+    even = even_data[keep]
+    odd = odd_data[keep]
 
     result_df = pd.DataFrame({'even': even, 'odd': odd})
     return result_df

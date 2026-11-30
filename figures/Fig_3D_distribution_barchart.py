@@ -111,7 +111,7 @@ plt.tight_layout()
 ax.spines['top'].set_visible(False)
 ax.spines['right'].set_visible(False)
 fig.savefig(os.path.join(out_dir, 'barchart_horns_' + design + 
-                         '_2mm_susan_vasa_' + dataset + '_uncorr_tmap_percent.svg'),
+                         '_2mm_susan_vasa2_' + dataset + '_uncorr_tmap_percent.svg'),
             transparent=True, format='svg', bbox_inches='tight')
 
 plt.show()
@@ -139,7 +139,7 @@ plt.tight_layout()
 ax2.spines['top'].set_visible(False)
 ax2.spines['right'].set_visible(False)
 fig2.savefig(os.path.join(out_dir, 'barchart_horns_' + design + 
-                         '_2mm_susan_vasa_' + dataset + '_uncorr_tmap_percent_LR.svg'),
+                         '_2mm_susan_vasa2_' + dataset + '_uncorr_tmap_percent_LR.svg'),
             transparent=True, format='svg', bbox_inches='tight')
 plt.show()
 
@@ -164,6 +164,6 @@ plt.tight_layout()
 ax3.spines['top'].set_visible(False)
 ax3.spines['right'].set_visible(False)
 fig3.savefig(os.path.join(out_dir, 'barchart_horns_' + design + 
-                         '_2mm_susan_vasa_' + dataset + '_uncorr_tmap_percent_DV.svg'),
+                         '_2mm_susan_vasa2_' + dataset + '_uncorr_tmap_percent_DV.svg'),
             transparent=True, format='svg', bbox_inches='tight')
 plt.show()

@@ -38,7 +38,7 @@ process_subject() {
 	fi
 	
 	
-	for design in block_z6mm_layers block_z6mm_gmwm; do
+	for design in block_2mm_susan onset_2mm_susan; do
 	#block_2mm_susan onset_2mm_susan block_no_smooth onset_no_smooth block_2mm_susan_even_odd onset_2mm_susan_even_odd
 		echo $design
 		cd $sub_dir
@@ -50,6 +50,16 @@ process_subject() {
 			feat_dir=$sub_dir/run-${run}/feat_${design}.feat
 			ols_dir=$sub_dir/run-${run}/film_ols_${design}
 			vasa_dir=$sub_dir/run-${run}/vasa2_film_ols_${design}.feat
+			
+			# only run VasA if the FEAT folder and the OLS residuals exist
+			if [ ! -d ${feat_dir} ]; then
+				echo "sub-${sub} run-${run} ${design}: ERROR - ${feat_dir} missing, VasA skipped"
+				continue
+			fi
+			if [ ! -f ${ols_dir}/res4d.nii.gz ]; then
+				echo "sub-${sub} run-${run} ${design}: ERROR - no OLS residuals in ${ols_dir} (run 06_pnm_glm.sh step 5), VasA skipped"
+				continue
+			fi
 			
 			rm -rf ${vasa_dir}
 			cp -r ${feat_dir} ${vasa_dir}

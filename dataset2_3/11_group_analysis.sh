@@ -33,8 +33,8 @@ average_tsnr=0
 average_tsnr_100=0
 signal_limits=0
 collect_copes=0
-create_masks=0
-cut_masks=1
+create_masks=1
+cut_masks=0
 randomise_cord_roi=0
 randomise_atlas=0
 
@@ -47,12 +47,12 @@ parallel_subjects=1      # 1 = per-subject steps for all subjects in parallel
           #block_design_2mm_susan_vasa2 onset_design_2mm_susan_vasa2
           #block_design_2mm_susan_even_odd_vasa2 onset_design_2mm_susan_even_odd_vasa2
           #block_design_no_smooth_vasa2 onset_design_no_smooth_vasa2"
-analyses="block_design_no_smooth_vasa2_lsm2x2x2 onset_design_no_smooth_vasa2_lsm2x2x2"
+analyses="block_design_no_smooth_vasa2 onset_design_no_smooth_vasa2"
 
 # analyses tested within the laminar atlas ROIs
 #atlas_analyses="block_design_2mm_susan_vasa2 onset_design_2mm_susan_vasa2
                 #block_design_no_smooth_vasa2 onset_design_no_smooth_vasa2"
-atlas_analyses="onset_design_no_smooth_vasa2_lsm2x2x2"
+atlas_analyses="block_design_no_smooth_vasa2 onset_design_no_smooth_vasa2"
 
 datasets="both dataset2 dataset3"  # both dataset2 dataset3
 excluded_in_both="1 12"     # measured twice (in dataset 2 and 3) -> left out of "both"
@@ -310,6 +310,15 @@ step_create_masks() {
 		fslmaths $mask_dir/PAM50_spinal_levels -thr $level -uthr $level -bin $mask_dir/C${level}
 		for region in "${!horn_atlas[@]}"; do
 			fslmaths $mask_dir/${region} -mas $mask_dir/C${level} $mask_dir/${region}_C${level}
+		done
+	done
+	
+	# grey matter mask
+	fslmaths ${sct_dir}/data/PAM50/template/PAM50_gm.nii.gz -thr 0.5 -bin ${mask_dir}/PAM50_gm_bin
+	# laminar atlas from 13_atlas_to_PAM50.sh
+	for side in left right; do
+		for lam in L1L2 L3L4 L5L6 L7ToL10; do
+			cp ${atlas_dir}/atlas_C6_${lam}_${side}_PAM50.nii.gz ${mask_dir}/
 		done
 	done
 }

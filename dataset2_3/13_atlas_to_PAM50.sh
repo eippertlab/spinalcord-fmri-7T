@@ -20,15 +20,9 @@ combine_dorsal=0
 # --------------------------------
 project_dir=/data/pt_02661_raw/Heatpain  # general project folder where raw and output data is located
 code_dir=/data/pt_02661_raw/Heatpain/code  # code folder with subfolder helper_functions
-fsl_dir=/afs/cbs.mpg.de/software/fsl/6.0.3/ubuntu-bionic-amd64  # where your FSL is located
+fsl_dir=/software/fsl/6.0.7.13/debian-trixie-amd64  # where your FSL is located
 sct_dir=/data/u_uhorn_software/sct_6.1  # where your Spinal cord toolbox is located
-ants_dir=/data/u_uhorn_software/install/  # where your ANTS installation is located (for zshift only)
-
-# add FSL to the path
-FSLDIR=${fsl_dir}
-. ${FSLDIR}/etc/fslconf/fsl.sh
-PATH=${FSLDIR}/bin:${PATH}
-export FSLDIR PATH
+ants_dir=/data/u_uhorn_software/install/  # where your ANTS installation is located
 
 # add SCT to the path
 export PATH="${sct_dir}/bin:${PATH}"
@@ -239,8 +233,8 @@ if [ $combine_dorsal = 1 ]; then
 	fslmaths atlas_C6_L1L2_PAM50.nii.gz -add atlas_C6_L3L4_PAM50.nii.gz -add atlas_C6_L5L6_PAM50.nii.gz atlas_C6_dorsal_PAM50.nii.gz
 	
 	echo "Cutting in the middle to have a left and right dorsal mask"
-	fslmaths atlas_C6_dorsal_PAM50.nii.gz -roi 0 69 0 -1 0 -1 0 1 atlas_C6_dorsal_right_PAM50.nii.gz
-	fslmaths atlas_C6_dorsal_PAM50.nii.gz -roi 72 69 0 -1 0 -1 0 1 atlas_C6_dorsal_left_PAM50.nii.gz
+	fslmaths atlas_C6_dorsal_PAM50.nii.gz -roi 0 70 0 -1 0 -1 0 1 atlas_C6_dorsal_right_PAM50.nii.gz
+	fslmaths atlas_C6_dorsal_PAM50.nii.gz -roi 71 70 0 -1 0 -1 0 1 atlas_C6_dorsal_left_PAM50.nii.gz
 	
 fi
 

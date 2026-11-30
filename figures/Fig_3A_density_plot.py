@@ -20,7 +20,7 @@ thresh = 0.01
 
 
 data_dir = os.path.join(main_path, 'group_analysis', dataset,
-                        design + '_design_2mm_susan_vasa', 'PAM50_cord')
+                        design + '_design_2mm_susan_vasa2', 'PAM50_cord')
 
 p_map_file = os.path.join(data_dir,'cope1_tfce_p_tstat1.nii.gz')
 p_map = nib.load(p_map_file)

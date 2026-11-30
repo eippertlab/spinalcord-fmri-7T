@@ -237,9 +237,11 @@ run_feat() {
 	rm -rf ${feat_name}.feat
 	echo "sub-${sub} run-${run} ${design}_${variant}: running FEAT"
 	feat $fsf
-
-	# warn if FILM did not prewhiten although it should have
-	if [[ -z "${film_off[${variant}:${design}:${subject}:${run}]+x}" ]] && \
+	
+	# warn if FEAT failed, or if FILM did not prewhiten
+	if [ ! -f ${feat_name}.feat/stats/cope1.nii.gz ]; then
+		echo "sub-${sub} run-${run} ${design}_${variant}: ERROR - FEAT produced no stats (see ${func_dir}/${feat_name}.feat/report_log.html)"
+	elif [[ -z "${film_off[${variant}:${design}:${subject}:${run}]+x}" ]] && \
 	   [ ! -f ${feat_name}.feat/stats/threshac1.nii.gz ]; then
 		echo "sub-${sub} run-${run} ${design}_${variant}: WARNING - no threshac1, FILM prewhitening may have failed"
 	fi
@@ -420,7 +422,7 @@ process_subject() {
 
 # all subjects in parallel (steps 1-5)
 if [ $((run_pnm + run_onsets + run_onsets_even_odd + run_first_level + run_ols_residuals)) -gt 0 ]; then
-	for subject in {17..41}; do
+	for subject in {1..41}; do
 		process_subject $subject &
 	done
 	wait

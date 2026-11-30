@@ -27,6 +27,7 @@ for isub in subjects:
                          'block_design_2mm_susan', 'extracted', region + '_cope1_all.txt')
     df = pd.read_csv(fname, header=None, sep='\s+').transpose()
     df = df.rename(columns={0: "x", 1: "y", 2: "z", 3: "value"})
+    df = df[(df['z'] > min_z) & (df['z'] < max_z)]
     max_voxel = df.loc[df['value'].idxmax()]
     peaks.append(max_voxel.z)
 
@@ -48,7 +49,7 @@ sns.regplot(data=data, marker='o', x='x', y='y',
             color='black', ax=ax,
             scatter_kws={'alpha': 0.3, 's': 64})
 for i, segment in segment_df.iterrows():
-    plt.axhline(y=segment['start']+0.5, color='gray', linewidth=1, linestyle='--')
+    plt.axhline(y=segment['start']-0.5, color='gray', linewidth=1, linestyle='--')
     #plt.axhline(y=segment['end'], color='gray', linewidth=0.5, linestyle='--')
     plt.text(x_value + 0.5, (segment['start'] + segment['end']) / 2, segment['label'], 
              va='center', ha='right')
@@ -74,6 +75,6 @@ plt.show()
 # how many are in each segment?
 for i, segment in segment_df.iterrows():
     num_peaks = np.sum(np.logical_and(data['y'] >= segment['start'], 
-                                      data['y'] < segment['end']))
+                                      data['y'] <= segment['end']))
     print('In segment {} there are {} peaks.'.format(segment['label'], num_peaks))
 

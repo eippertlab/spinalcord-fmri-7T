@@ -21,7 +21,7 @@ run_plain=1          # second level on feat_<design>_<variant>.feat
 run_vasa=1           # second level on <vasa_prefix>_<design>_<variant>.feat
 
 designs="block onset" # block onset
-variants="z6mm_gmwm z6mm_layers" # 2mm_susan no_smooth 2mm_susan_even_odd
+variants="2mm_susan no_smooth 2mm_susan_even_odd" # 2mm_susan no_smooth 2mm_susan_even_odd
 
 vasa_prefix=vasa2_film_ols   # first-level VasA folders: run-X/<vasa_prefix>_<design>_<variant>.feat
 vasa_tag=vasa2           # suffix of the VasA second-level output name
@@ -31,6 +31,7 @@ vasa_tag=vasa2           # suffix of the VasA second-level output name
 # -----------------------------------------------------------------------------
 project_dir=/data/pt_02661_raw/Heatpain
 code_dir=$project_dir/code                                   # templates/ inside
+fsl_dir=/software/fsl/6.0.7.13/debian-trixie-amd64
 sct_dir=/data/u_uhorn_software/sct_6.1
 
 

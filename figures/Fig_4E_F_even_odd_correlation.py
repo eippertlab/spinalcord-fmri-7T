@@ -171,20 +171,18 @@ for isub in subjects:
                     transparent=True, format='svg', bbox_inches='tight')
         plt.show()
     
-#print(correlations)
-print('Average correlation:')
-print(np.mean(correlations))
-print('SD of correlations:')
-print(np.std(correlations))
+correlations = np.asarray(correlations)
+z_corr = np.arctanh(correlations)
 
-print('Range of r-values: {} to {}'.format(min(correlations), max(correlations)))
+print('Average correlation (back-transformed mean of Fisher z: {:.3f}'.format(np.tanh(z_corr.mean())))
+print('Arithmetic mean r: {:.3f}, SD of r: {:.3f}'.format(correlations.mean(), correlations.std(ddof=1)))
+
+print('Range of r-values: {:.3f} to {:.3f}'.format(correlations.min(), correlations.max()))
 print('Range of p-values: {} to {}'.format(min(p_values), max(p_values)))
 
-t_test = ttest_1samp(correlations, 0, alternative='greater')
-print('T value: {}'.format(round(t_test.statistic, 3)))
-print('p value: {}'.format(t_test.pvalue))
-print('DF: {}'.format(round(t_test.df, 3)))
-print('Cohens d: {}'.format(round(np.mean(correlations)/np.std(correlations),3)))
+t_test = ttest_1samp(z_corr, 0, alternative='greater')
+print('t({}): {:.3f}, p = {:.3g}'.format(int(t_test.df), t_test.statistic, t_test.pvalue))
+print('Cohens d (on Fisher z): {:.3f}'.format(z_corr.mean() / z_corr.std(ddof=1)))
 
 if plot_correlations:
     corr_df = pd.DataFrame({'correlation': correlations})
