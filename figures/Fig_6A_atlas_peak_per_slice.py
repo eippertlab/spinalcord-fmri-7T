@@ -10,17 +10,17 @@ import seaborn as sns
 data_path = '/data/pt_02661_raw/Heatpain/derivatives'
 result_path = '/data/pt_02661_raw/Heatpain/derivatives/results/'
 
-design = 'block'
-smooth = '2mm_susan'  # 2mm_susan no_smooth
-dataset = 'dataset1'  # both
+design = 'onset'
+smooth = '2mm_susan_vasa2'  # 2mm_susan_vasa2 no_smooth_vasa2
+dataset = 'both'  # dataset2 dataset3 both
 
 t_map_file = os.path.join(data_path,
-                          'group_analysis', dataset, design + '_design_' + smooth +
-                          '_vasa/PAM50_cord/cope1_tstat1.nii.gz')
+                          'group_analysis', dataset, design + '_design_' + smooth,
+                          'PAM50_cord/cope1_tstat1.nii.gz')
 
 p_map_file = os.path.join(data_path,
-                          'group_analysis', dataset, design + '_design_' + smooth +
-                          '_vasa/PAM50_cord/cope1_tfce_p_tstat1.nii.gz')
+                          'group_analysis', dataset, design + '_design_' + smooth,
+                          'PAM50_cord/cope1_tfce_p_tstat1.nii.gz')
 
 mask_dir = os.path.join(data_path, 'group_analysis', dataset, 'masks')
 
@@ -69,9 +69,9 @@ for roi in rois:
 mask_wins = {roi: 0 for roi in rois}
 for slice_idx in range(t_map_img.shape[2]):
     slice_peaks = {roi: maxima[slice_idx] for roi, maxima in slice_maxima.items()}
-    valid_peaks = {roi: peak for roi, peak in slice_peaks.items() if not np.isnan(peak)}
+    valid_peaks = {roi: peak for roi, peak in slice_peaks.items() if not np.isnan(peak) and peak > -99}
     if valid_peaks:
-        winning_mask = max(slice_peaks, key=slice_peaks.get)
+        winning_mask = max(valid_peaks, key=valid_peaks.get)
         mask_wins[winning_mask] += 1
 
 for roi, win_count in mask_wins.items():

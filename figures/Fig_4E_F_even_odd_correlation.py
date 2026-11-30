@@ -10,7 +10,7 @@ from scipy.stats import pearsonr, ttest_1samp
 data_path = '/data/pt_02661_raw/Heatpain/derivatives'
 result_path = '/data/pt_02661_raw/Heatpain/derivatives/results/even_odd'
 
-dataset = 'both'
+dataset = 'both'  # dataset2, dataset3 or both
 
 if dataset == 'both':
     subjects = np.arange(1, 42)
@@ -18,9 +18,9 @@ if dataset == 'both':
     subjects = np.delete(subjects, 32)
     subjects = np.delete(subjects, 11)
     subjects = np.delete(subjects, 0)
-elif dataset == 'dataset1':
-    subjects = np.arange(1, 17)
 elif dataset == 'dataset2':
+    subjects = np.arange(1, 17)
+elif dataset == 'dataset3':
     subjects = np.arange(17, 42)
     subjects = np.delete(subjects, 16)
 

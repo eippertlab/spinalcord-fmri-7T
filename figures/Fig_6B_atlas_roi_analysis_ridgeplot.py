@@ -23,16 +23,16 @@ smooth = '2mm_susan'  # 2mm_susan no_smooth
 
 thresh = 0.05
 atlas_names = ['L7ToL10_left', 'L5L6_left', 'L3L4_left', 'L1L2_left']
+# atlas_names = ['L7ToL10_right', 'L5L6_right', 'L3L4_right', 'L1L2_right']
 
 for design in ['block', 'onset']:
-    # for dataset in ['both']:
-    for dataset in ['dataset1', 'dataset2']:
+    for dataset in ['both']:
 
         data = []
         mask_path = os.path.join(main_path, 'group_analysis', dataset, 'masks')
 
         data_path = os.path.join(main_path, 'group_analysis', dataset,
-                                 design + '_design_' + smooth + '_vasa')
+                                 design + '_design_' + smooth + '_vasa2')
         # read t map and then mask it with different masks
         t_map = nib.load(os.path.join(data_path, 'PAM50_cord', 'cope1_tstat1.nii.gz'))
         t_map_img = t_map.get_fdata()

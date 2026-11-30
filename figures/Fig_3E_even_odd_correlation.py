@@ -15,7 +15,7 @@ if not os.path.exists(out_dir):
     os.makedirs(out_dir)
 
 dataset = 'both'
-design = 'block_design_2mm_susan_vasa_even_odd'
+design = 'block_design_2mm_susan_vasa2_even_odd'
 my_color = 'black'
 
 vr_color = [130/255, 193/255, 240/255]  # bright blue

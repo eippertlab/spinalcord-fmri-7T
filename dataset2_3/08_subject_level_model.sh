@@ -1,418 +1,164 @@
 #!/bin/bash
 
-# --------------------------------
-# Which steps do you want to run?
-# --------------------------------
-higherlevel_subject=1
-higherlevel_subject_no_smooth=0
-higherlevel_subject_even_odd=0
-higherlevel_subject_vasa=0
-higherlevel_subject_no_smooth_vasa=0
-higherlevel_subject_even_odd_vasa=0
+# =============================================================================
+# 08_subject_level_model.sh  -  second-level (subject-level) FEAT across runs
+# =============================================================================
+#
+# Combines each subject's runs with a fixed-effects FEAT in subject space (identity registration
+# to the mean motion-corrected image of all runs), for every
+#     design   (block, onset)
+#   x variant  (2mm_susan, no_smooth, 2mm_susan_even_odd)
+#   x input    (plain first level, and/or VasA-corrected first level)
+#
+# Output: <subject>/func/second_level/<design>_design_<variant>[_<vasa tag>].gfeat
+#   e.g.  block_design_2mm_susan.gfeat, block_design_2mm_susan_vasa2.gfeat
+# Existing output folders of the same name are deleted first (FEAT would otherwise create "+").
 
-# --------------------------------
-# Define all directories
-# --------------------------------
-project_dir=/data/pt_02661_raw/Heatpain  # general project folder
-code_dir=/data/pt_02661_raw/Heatpain/code  # code folder with subfolder helper_functions
-fsl_dir=/afs/cbs.mpg.de/software/fsl/6.0.3/ubuntu-bionic-amd64  # where your FSL is located
-sct_dir=/data/u_uhorn_software/sct_6.1  # where your Spinal cord toolbox is located
+# -----------------------------------------------------------------------------
+# What do you want to run?
+# -----------------------------------------------------------------------------
+run_plain=1          # second level on feat_<design>_<variant>.feat
+run_vasa=1           # second level on <vasa_prefix>_<design>_<variant>.feat
+
+designs="block onset" # block onset
+variants="z6mm_gmwm z6mm_layers" # 2mm_susan no_smooth 2mm_susan_even_odd
+
+vasa_prefix=vasa2_film_ols   # first-level VasA folders: run-X/<vasa_prefix>_<design>_<variant>.feat
+vasa_tag=vasa2           # suffix of the VasA second-level output name
+
+# -----------------------------------------------------------------------------
+# Directories and software
+# -----------------------------------------------------------------------------
+project_dir=/data/pt_02661_raw/Heatpain
+code_dir=$project_dir/code                                   # templates/ inside
+sct_dir=/data/u_uhorn_software/sct_6.1
 
 
-# add FSL to the path
-FSLDIR=${fsl_dir}
-. ${FSLDIR}/etc/fslconf/fsl.sh
-PATH=${FSLDIR}/bin:${PATH}
-export FSLDIR PATH
+# =============================================================================
+# Helper functions
+# =============================================================================
 
-# add SCT to the path
-export PATH="${sct_dir}/bin:${PATH}"
-
-# either you use this loop
-# for subject in {1..41}; do
-
-# or you use this function to process each subject and parallelize in code at the bottom
-process_subject() {
-  	sub=$1
-
-	printf -v sub "%02d" $subject
-	echo "subject: " $sub
-	
-	out_dir=$project_dir/derivatives/sub-sspr${sub}/func
-	
-	# when some runs were not recorded
-	if [[ $subject == 25 || $subject == 27 || $subject == 29 || $subject == 6 ]]; then
-		num_runs=2
-	elif [[ $subject == 31 ]]; then
-		num_runs=3
-	else
-		num_runs=4
-	fi
-	
-	# -------------------------------------------------------------------------------------------
-	# 1. Run second level feat in subject space (2mm susan smoothing)
-	# -------------------------------------------------------------------------------------------
-	if [ $higherlevel_subject = 1 ]; then
-		echo "Running subject level analysis"
-		
-		seclevel_dir=$out_dir/second_level
-		cd $seclevel_dir
-		
-		for design in block onset; do
-			# Replace the feat-generated 'reg' subdirectory with the dummy identity one
-			for run in $(seq 1 $num_runs); do
-				feat_dir=$out_dir/run-${run}/feat_${design}_2mm_susan.feat
-				cd $feat_dir
-				cp $FSLDIR/etc/flirtsch/ident.mat reg/example_func2standard.mat
-				cp $seclevel_dir/MOCO_MEAN_all_runs.nii.gz reg/standard.nii.gz
-			done
-			
-			# copy the template feat into the folder, fill it with specific info and run it
-			cd $seclevel_dir
-			cp ${code_dir}/templates/${design}_design_second_level.fsf ${design}_design_second_level.fsf
-			# to give path names you need another delimiter than /
-			sed -i "s#MY_OUTPUTDIR#${seclevel_dir}#g" ${design}_design_second_level.fsf
-			sed -i "s#MY_FSLDIR#${fsl_dir}#g" ${design}_design_second_level.fsf
-			# as some subjects have less runs, we need to adapt the file for this
-			for run in $(seq 1 $num_runs); do
-				feat_dir=$out_dir/run-${run}/feat_${design}_2mm_susan.feat
-				escaped_feat_dir=$(echo "$feat_dir" | sed 's/\//\\\//g')
-				text_to_insert="# 4D AVW data or FEAT directory (${run})\nset feat_files(${run}) \"${escaped_feat_dir}\"\n"
-				sed -i "/MY_FEATDIRS/ i\\
-				${text_to_insert}" ${design}_design_second_level.fsf
-				
-				text_to_insert="# Higher-level EV value for EV 1 and input ${run}\nset fmri(evg${run}.1) 1\n"
-				sed -i "/MY_EV_VALUES/ i\\
-				${text_to_insert}" ${design}_design_second_level.fsf
-				
-				text_to_insert="# Group membership for input ${run}\nset fmri(groupmem.${run}) 1\n"
-				sed -i "/MY_MEMBERSHIP/ i\\
-				${text_to_insert}" ${design}_design_second_level.fsf
-				
-				sed -i "s/set fmri(npts) 4/set fmri(npts) ${num_runs}/g" ${design}_design_second_level.fsf
-				sed -i "s/set fmri(multiple) 4/set fmri(multiple) ${num_runs}/g" ${design}_design_second_level.fsf
-				
-			done
-			sed -i "/MY_FEATDIRS/d" ${design}_design_second_level.fsf
-			sed -i "/MY_EV_VALUES/d" ${design}_design_second_level.fsf
-			sed -i "/MY_MEMBERSHIP/d" ${design}_design_second_level.fsf
-			
-			# replace subject name
-			sed -i "s/sub-sspr01/sub-sspr${sub}/g" ${design}_design_second_level.fsf
-			
-			# run it!
-			feat ${design}_design_second_level.fsf
-		done
-
-	fi
-	
-	# -------------------------------------------------------------------------------------------
-	# 1. Run second level feat in subject space (no smoothing)
-	# -------------------------------------------------------------------------------------------
-	if [ $higherlevel_subject_no_smooth = 1 ]; then
-		echo "Running subject level analysis"
-		
-		seclevel_dir=$out_dir/second_level
-		cd $seclevel_dir
-		
-		for design in block onset; do
-			# Replace the feat-generated 'reg' subdirectory with the dummy identity one
-			for run in $(seq 1 $num_runs); do
-				feat_dir=$out_dir/run-${run}/feat_${design}_no_smooth.feat
-				cd $feat_dir
-				cp $FSLDIR/etc/flirtsch/ident.mat reg/example_func2standard.mat
-				cp $seclevel_dir/MOCO_MEAN_all_runs.nii.gz reg/standard.nii.gz
-			done
-			
-			# copy the template feat into the folder, fill it with specific info and run it
-			cd $seclevel_dir
-			cp ${code_dir}/templates/${design}_design_second_level.fsf ${design}_design_second_level_no_smooth.fsf
-			
-			# change output name
-			sed -i "s/${design}_design_2mm_susan/${design}_design_no_smooth/g" ${design}_design_no_smooth.fsf
-			
-			# to give path names you need another delimiter than /
-			sed -i "s#MY_OUTPUTDIR#${seclevel_dir}#g" ${design}_design_second_level_no_smooth.fsf
-			sed -i "s#MY_FSLDIR#${fsl_dir}#g" ${design}_design_second_level_no_smooth.fsf
-			# as some subjects have less runs, we need to adapt the file for this
-			for run in $(seq 1 $num_runs); do
-				feat_dir=$out_dir/run-${run}/feat_${design}_no_smooth.feat
-				escaped_feat_dir=$(echo "$feat_dir" | sed 's/\//\\\//g')
-				text_to_insert="# 4D AVW data or FEAT directory (${run})\nset feat_files(${run}) \"${escaped_feat_dir}\"\n"
-				sed -i "/MY_FEATDIRS/ i\\
-				${text_to_insert}" ${design}_design_second_level_no_smooth.fsf
-				
-				text_to_insert="# Higher-level EV value for EV 1 and input ${run}\nset fmri(evg${run}.1) 1\n"
-				sed -i "/MY_EV_VALUES/ i\\
-				${text_to_insert}" ${design}_design_second_level_no_smooth.fsf
-				
-				text_to_insert="# Group membership for input ${run}\nset fmri(groupmem.${run}) 1\n"
-				sed -i "/MY_MEMBERSHIP/ i\\
-				${text_to_insert}" ${design}_design_second_level_no_smooth.fsf
-				
-				sed -i "s/set fmri(npts) 4/set fmri(npts) ${num_runs}/g" ${design}_design_second_level_no_smooth.fsf
-				sed -i "s/set fmri(multiple) 4/set fmri(multiple) ${num_runs}/g" ${design}_design_second_level_no_smooth.fsf
-				
-			done
-			sed -i "/MY_FEATDIRS/d" ${design}_design_second_level_no_smooth.fsf
-			sed -i "/MY_EV_VALUES/d" ${design}_design_second_level_no_smooth.fsf
-			sed -i "/MY_MEMBERSHIP/d" ${design}_design_second_level_no_smooth.fsf
-			
-			# replace subject name
-			sed -i "s/sub-sspr01/sub-sspr${sub}/g" ${design}_design_second_level_no_smooth.fsf
-			
-			# run it!
-			feat ${design}_design_second_level_no_smooth.fsf
-		done
-
-	fi
-	
-	# -------------------------------------------------------------------------------------------
-	# 2. Run second level feat in subject space (2 mm susan, even & odd)
-	# -------------------------------------------------------------------------------------------
-	if [ $higherlevel_subject_even_odd = 1 ]; then
-		echo "Running subject level analysis"
-		
-		seclevel_dir=$out_dir/second_level
-		cd $seclevel_dir
-		
-		for design in block onset; do
-			# Replace the feat-generated 'reg' subdirectory with the dummy identity one
-			for run in $(seq 1 $num_runs); do
-				feat_dir=$out_dir/run-${run}/feat_${design}_2mm_susan_even_odd.feat
-				cd $feat_dir
-				cp $FSLDIR/etc/flirtsch/ident.mat reg/example_func2standard.mat
-				cp $seclevel_dir/MOCO_MEAN_all_runs.nii.gz reg/standard.nii.gz
-			done
-			
-			# copy the template feat into the folder, fill it with specific info and run it
-			cd $seclevel_dir
-			cp ${code_dir}/templates/${design}_design_even_odd_second_level.fsf ${design}_design_even_odd_second_level.fsf
-			# to give path names you need another delimiter than /
-			sed -i "s#MY_OUTPUTDIR#${seclevel_dir}#g" ${design}_design_even_odd_second_level.fsf
-			sed -i "s#MY_FSLDIR#${fsl_dir}#g" ${design}_design_even_odd_second_level.fsf
-			# as some subjects have less runs, we need to adapt the file for this
-			for run in $(seq 1 $num_runs); do
-				feat_dir=$out_dir/run-${run}/feat_${design}_2mm_susan_even_odd.feat
-				escaped_feat_dir=$(echo "$feat_dir" | sed 's/\//\\\//g')
-				text_to_insert="# 4D AVW data or FEAT directory (${run})\nset feat_files(${run}) \"${escaped_feat_dir}\"\n"
-				sed -i "/MY_FEATDIRS/ i\\
-				${text_to_insert}" ${design}_design_even_odd_second_level.fsf
-				
-				text_to_insert="# Higher-level EV value for EV 1 and input ${run}\nset fmri(evg${run}.1) 1\n"
-				sed -i "/MY_EV_VALUES/ i\\
-				${text_to_insert}" ${design}_design_even_odd_second_level.fsf
-				
-				text_to_insert="# Group membership for input ${run}\nset fmri(groupmem.${run}) 1\n"
-				sed -i "/MY_MEMBERSHIP/ i\\
-				${text_to_insert}" ${design}_design_even_odd_second_level.fsf
-				
-				sed -i "s/set fmri(npts) 4/set fmri(npts) ${num_runs}/g" ${design}_design_even_odd_second_level.fsf
-				sed -i "s/set fmri(multiple) 4/set fmri(multiple) ${num_runs}/g" ${design}_design_even_odd_second_level.fsf
-				
-			done
-			sed -i "/MY_FEATDIRS/d" ${design}_design_even_odd_second_level.fsf
-			sed -i "/MY_EV_VALUES/d" ${design}_design_even_odd_second_level.fsf
-			sed -i "/MY_MEMBERSHIP/d" ${design}_design_even_odd_second_level.fsf
-			
-			# replace subject name
-			sed -i "s/sub-sspr01/sub-sspr${sub}/g" ${design}_design_even_odd_second_level.fsf
-			
-			# run it!
-			feat ${design}_design_even_odd_second_level.fsf
-		done
-
-	fi
-	
-	# -------------------------------------------------------------------------------------------
-	# 3. Run second level feat in subject space (2 mm susan, VasA)
-	# -------------------------------------------------------------------------------------------
-	if [ $higherlevel_subject_vasa = 1 ]; then
-		echo "Running subject level analysis"
-		
-		seclevel_dir=$out_dir/second_level
-		cd $seclevel_dir
-		
-		for design in block onset; do
-			# Replace the feat-generated 'reg' subdirectory with the dummy identity one
-			for run in $(seq 1 $num_runs); do
-				feat_dir=$out_dir/run-${run}/vasa_feat_${design}_2mm_susan.feat
-				cd $feat_dir
-				cp $FSLDIR/etc/flirtsch/ident.mat reg/example_func2standard.mat
-				cp $seclevel_dir/MOCO_MEAN_all_runs.nii.gz reg/standard.nii.gz
-			done
-			
-			# copy the template feat into the folder, fill it with specific info and run it
-			cd $seclevel_dir
-			cp ${code_dir}/templates/vasa_${design}_design_second_level.fsf vasa_${design}_design_second_level.fsf
-			
-			# to give path names you need another delimiter than /
-			sed -i "s#MY_OUTPUTDIR#${seclevel_dir}#g" vasa_${design}_design_second_level.fsf
-			sed -i "s#MY_FSLDIR#${fsl_dir}#g" vasa_${design}_design_second_level.fsf
-			# as some subjects have less runs, we need to adapt the file for this
-			for run in $(seq 1 $num_runs); do
-				feat_dir=$out_dir/run-${run}/vasa_feat_${design}_2mm_susan.feat
-				escaped_feat_dir=$(echo "$feat_dir" | sed 's/\//\\\//g')
-				text_to_insert="# 4D AVW data or FEAT directory (${run})\nset feat_files(${run}) \"${escaped_feat_dir}\"\n"
-				sed -i "/MY_FEATDIRS/ i\\
-				${text_to_insert}" vasa_${design}_design_second_level.fsf
-				
-				text_to_insert="# Higher-level EV value for EV 1 and input ${run}\nset fmri(evg${run}.1) 1\n"
-				sed -i "/MY_EV_VALUES/ i\\
-				${text_to_insert}" vasa_${design}_design_second_level.fsf
-				
-				text_to_insert="# Group membership for input ${run}\nset fmri(groupmem.${run}) 1\n"
-				sed -i "/MY_MEMBERSHIP/ i\\
-				${text_to_insert}" vasa_${design}_design_second_level.fsf
-				
-				sed -i "s/set fmri(npts) 4/set fmri(npts) ${num_runs}/g" vasa_${design}_design_second_level.fsf
-				sed -i "s/set fmri(multiple) 4/set fmri(multiple) ${num_runs}/g" vasa_${design}_design_second_level.fsf
-				
-			done
-			sed -i "/MY_FEATDIRS/d" vasa_${design}_design_second_level.fsf
-			sed -i "/MY_EV_VALUES/d" vasa_${design}_design_second_level.fsf
-			sed -i "/MY_MEMBERSHIP/d" vasa_${design}_design_second_level.fsf
-			
-			# replace subject name
-			sed -i "s/sub-sspr01/sub-sspr${sub}/g" vasa_${design}_design_second_level.fsf
-			
-			# run it!
-			feat vasa_${design}_design_second_level.fsf
-		done
-
-	fi
-	
-	# -------------------------------------------------------------------------------------------
-	# 3. Run second level feat in subject space (no smooth, VasA)
-	# -------------------------------------------------------------------------------------------
-	if [ $higherlevel_subject_no_smooth_vasa = 1 ]; then
-		echo "Running subject level analysis"
-		
-		seclevel_dir=$out_dir/second_level
-		cd $seclevel_dir
-		
-		for design in block; do
-			# Replace the feat-generated 'reg' subdirectory with the dummy identity one
-			for run in $(seq 1 $num_runs); do
-				feat_dir=$out_dir/run-${run}/vasa_feat_${design}_no_smooth.feat
-				cd $feat_dir
-				cp $FSLDIR/etc/flirtsch/ident.mat reg/example_func2standard.mat
-				cp $seclevel_dir/MOCO_MEAN_all_runs.nii.gz reg/standard.nii.gz
-			done
-			
-			# copy the template feat into the folder, fill it with specific info and run it
-			cd $seclevel_dir
-			cp ${code_dir}/templates/vasa_${design}_design_second_level.fsf vasa_${design}_design_second_level_no_smooth.fsf
-			
-			# change output name
-			sed -i "s/${design}_design_2mm_susan_vasa/${design}_design_no_smooth_vasa/g" vasa_${design}_design_second_level_no_smooth.fsf
-			
-			# to give path names you need another delimiter than /
-			sed -i "s#MY_OUTPUTDIR#${seclevel_dir}#g" vasa_${design}_design_second_level_no_smooth.fsf
-			sed -i "s#MY_FSLDIR#${fsl_dir}#g" vasa_${design}_design_second_level_no_smooth.fsf
-			# as some subjects have less runs, we need to adapt the file for this
-			for run in $(seq 1 $num_runs); do
-				feat_dir=$out_dir/run-${run}/vasa_feat_${design}_no_smooth.feat
-				escaped_feat_dir=$(echo "$feat_dir" | sed 's/\//\\\//g')
-				text_to_insert="# 4D AVW data or FEAT directory (${run})\nset feat_files(${run}) \"${escaped_feat_dir}\"\n"
-				sed -i "/MY_FEATDIRS/ i\\
-				${text_to_insert}" vasa_${design}_design_second_level_no_smooth.fsf
-				
-				text_to_insert="# Higher-level EV value for EV 1 and input ${run}\nset fmri(evg${run}.1) 1\n"
-				sed -i "/MY_EV_VALUES/ i\\
-				${text_to_insert}" vasa_${design}_design_second_level_no_smooth.fsf
-				
-				text_to_insert="# Group membership for input ${run}\nset fmri(groupmem.${run}) 1\n"
-				sed -i "/MY_MEMBERSHIP/ i\\
-				${text_to_insert}" vasa_${design}_design_second_level_no_smooth.fsf
-				
-				sed -i "s/set fmri(npts) 4/set fmri(npts) ${num_runs}/g" vasa_${design}_design_second_level_no_smooth.fsf
-				sed -i "s/set fmri(multiple) 4/set fmri(multiple) ${num_runs}/g" vasa_${design}_design_second_level_no_smooth.fsf
-				
-			done
-			sed -i "/MY_FEATDIRS/d" vasa_${design}_design_second_level_no_smooth.fsf
-			sed -i "/MY_EV_VALUES/d" vasa_${design}_design_second_level_no_smooth.fsf
-			sed -i "/MY_MEMBERSHIP/d" vasa_${design}_design_second_level_no_smooth.fsf
-			
-			# replace subject name
-			sed -i "s/sub-sspr01/sub-sspr${sub}/g" vasa_${design}_design_second_level_no_smooth.fsf
-			
-			# run it!
-			feat vasa_${design}_design_second_level_no_smooth.fsf
-		done
-
-	fi
-	
-	
-	# -------------------------------------------------------------------------------------------
-	# 4. Run second level feat in subject space (2 mm susan, VasA, even odd)
-	# -------------------------------------------------------------------------------------------
-	if [ $higherlevel_subject_even_odd_vasa = 1 ]; then
-		echo "Running subject level analysis"
-		
-		seclevel_dir=$out_dir/second_level
-		cd $seclevel_dir
-		
-		for design in block onset; do
-			# Replace the feat-generated 'reg' subdirectory with the dummy identity one
-			for run in $(seq 1 $num_runs); do
-				feat_dir=$out_dir/run-${run}/vasa_feat_${design}_2mm_susan_even_odd.feat
-				cd $feat_dir
-				cp $FSLDIR/etc/flirtsch/ident.mat reg/example_func2standard.mat
-				cp $seclevel_dir/MOCO_MEAN_all_runs.nii.gz reg/standard.nii.gz
-			done
-			
-			# copy the template feat into the folder, fill it with specific info and run it
-			cd $seclevel_dir
-			cp ${code_dir}/templates/vasa_${design}_design_second_level_even_odd.fsf vasa_${design}_design_second_level_even_odd.fsf
-			# to give path names you need another delimiter than /
-			sed -i "s#MY_OUTPUTDIR#${seclevel_dir}#g" vasa_${design}_design_second_level_even_odd.fsf
-			sed -i "s#MY_FSLDIR#${fsl_dir}#g" vasa_${design}_design_second_level_even_odd.fsf
-			# as some subjects have less runs, we need to adapt the file for this
-			for run in $(seq 1 $num_runs); do
-				feat_dir=$out_dir/run-${run}/vasa_feat_${design}_2mm_susan_even_odd.feat
-				escaped_feat_dir=$(echo "$feat_dir" | sed 's/\//\\\//g')
-				text_to_insert="# 4D AVW data or FEAT directory (${run})\nset feat_files(${run}) \"${escaped_feat_dir}\"\n"
-				sed -i "/MY_FEATDIRS/ i\\
-				${text_to_insert}" vasa_${design}_design_second_level_even_odd.fsf
-				
-				text_to_insert="# Higher-level EV value for EV 1 and input ${run}\nset fmri(evg${run}.1) 1\n"
-				sed -i "/MY_EV_VALUES/ i\\
-				${text_to_insert}" vasa_${design}_design_second_level_even_odd.fsf
-				
-				text_to_insert="# Group membership for input ${run}\nset fmri(groupmem.${run}) 1\n"
-				sed -i "/MY_MEMBERSHIP/ i\\
-				${text_to_insert}" vasa_${design}_design_second_level_even_odd.fsf
-				
-				sed -i "s/set fmri(npts) 4/set fmri(npts) ${num_runs}/g" vasa_${design}_design_second_level_even_odd.fsf
-				sed -i "s/set fmri(multiple) 4/set fmri(multiple) ${num_runs}/g" vasa_${design}_design_second_level_even_odd.fsf
-				
-			done
-			sed -i "/MY_FEATDIRS/d" vasa_${design}_design_second_level_even_odd.fsf
-			sed -i "/MY_EV_VALUES/d" vasa_${design}_design_second_level_even_odd.fsf
-			sed -i "/MY_MEMBERSHIP/d" vasa_${design}_design_second_level_even_odd.fsf
-			
-			# replace subject name
-			sed -i "s/sub-sspr01/sub-sspr${sub}/g" vasa_${design}_design_second_level_even_odd.fsf
-			
-			# run it!
-			feat vasa_${design}_design_second_level_even_odd.fsf
-		done
-
-	fi
-	
-# use done to end normal loop
-# done
-# or this bracket to end process
+num_runs_of() {
+	case $1 in
+		6|25|27|29) echo 2 ;;
+		31)         echo 3 ;;
+		*)          echo 4 ;;
+	esac
 }
 
-# Loop across subjects for data preparation in parallel
-for subject in {1..41}; do
-	printf -v sub "%02d" $subject
-	process_subject $sub & 
-done
+# template for a given input type and variant
+template_of() {
+	local input=$1 design=$2 variant=$3
+	local t=$code_dir/templates
+	if [ $input = vasa ]; then
+		[[ $variant == *even_odd ]] && echo $t/vasa_${design}_design_second_level_even_odd.fsf \
+		                            || echo $t/vasa_${design}_design_second_level.fsf
+	else
+		[[ $variant == *even_odd ]] && echo $t/${design}_design_even_odd_second_level.fsf \
+		                            || echo $t/${design}_design_second_level.fsf
+	fi
+}
 
-# Wait for all background processes to finish
+# first-level folder for a given input type
+first_level_dir() {
+	local input=$1 run=$2 design=$3 variant=$4
+	if [ $input = vasa ]; then
+		echo $out_dir/run-${run}/${vasa_prefix}_${design}_${variant}.feat
+	else
+		echo $out_dir/run-${run}/feat_${design}_${variant}.feat
+	fi
+}
+
+# replace FEAT's registration by identity to the mean image of all runs (subject space)
+use_subject_space() {
+	local feat_dir=$1
+	cp $FSLDIR/etc/flirtsch/ident.mat $feat_dir/reg/example_func2standard.mat
+	cp $seclevel_dir/MOCO_MEAN_all_runs.nii.gz $feat_dir/reg/standard.nii.gz
+}
+
+
+# =============================================================================
+# Second level for one design / variant / input
+# =============================================================================
+run_second_level() {
+	local input=$1 design=$2 variant=$3
+	local out_name=${design}_design_${variant}
+	[ $input = vasa ] && out_name=${out_name}_${vasa_tag}
+	local fsf=$seclevel_dir/${out_name}.fsf
+	local tag="sub-${sub} ${out_name}"
+
+	# collect the first-level folders that exist
+	local feat_dirs=()
+	for run in $(seq 1 $num_runs); do
+		local d=$(first_level_dir $input $run $design $variant)
+		if [ -d $d ]; then
+			feat_dirs+=($d)
+		else
+			echo "$tag: WARNING - missing $d"
+		fi
+	done
+	if [ ${#feat_dirs[@]} -lt 2 ]; then
+		echo "$tag: fewer than 2 first-level folders, skipped"; return
+	fi
+	local n=${#feat_dirs[@]}
+
+	for d in "${feat_dirs[@]}"; do use_subject_space $d; done
+
+	# fill the template
+	local template=$(template_of $input $design $variant)
+	[ -f $template ] || { echo "$tag: template $template not found, skipped"; return; }
+	cp $template $fsf
+
+	local tmp=$seclevel_dir/.tmp_${out_name}
+	: > ${tmp}_dirs; : > ${tmp}_evs; : > ${tmp}_groups
+	for i in $(seq 1 $n); do
+		printf '# 4D AVW data or FEAT directory (%s)\nset feat_files(%s) "%s"\n\n' $i $i ${feat_dirs[$((i-1))]} >> ${tmp}_dirs
+		printf '# Higher-level EV value for EV 1 and input %s\nset fmri(evg%s.1) 1\n\n' $i $i >> ${tmp}_evs
+		printf '# Group membership for input %s\nset fmri(groupmem.%s) 1\n\n' $i $i >> ${tmp}_groups
+	done
+	sed -i -e "/MY_FEATDIRS/{r ${tmp}_dirs" -e 'd}' $fsf
+	sed -i -e "/MY_EV_VALUES/{r ${tmp}_evs" -e 'd}' $fsf
+	sed -i -e "/MY_MEMBERSHIP/{r ${tmp}_groups" -e 'd}' $fsf
+	rm -f ${tmp}_dirs ${tmp}_evs ${tmp}_groups
+
+	sed -i -E "s/^set fmri\(npts\) .*/set fmri(npts) ${n}/" $fsf
+	sed -i -E "s/^set fmri\(multiple\) .*/set fmri(multiple) ${n}/" $fsf
+	sed -i "s#MY_FSLDIR#${fsl_dir}#g" $fsf
+	sed -i "s/sub-sspr01/sub-sspr${sub}/g" $fsf
+	# output name set explicitly (independent of what the template contains)
+	sed -i -E "s#^set fmri\(outputdir\) .*#set fmri(outputdir) \"${seclevel_dir}/${out_name}\"#" $fsf
+
+	rm -rf $seclevel_dir/${out_name}.gfeat
+	echo "$tag: running second level on ${n} runs"
+	( cd $seclevel_dir && feat $fsf )
+
+	if [ ! -f $seclevel_dir/${out_name}.gfeat/cope1.feat/stats/cope1.nii.gz ]; then
+		echo "$tag: ERROR - no cope1 in output (see $seclevel_dir/${out_name}.gfeat/report_log.html)"
+	fi
+}
+
+
+# =============================================================================
+# Per-subject driver
+# =============================================================================
+process_subject() {
+	subject=$1
+	printf -v sub "%02d" $subject
+	out_dir=$project_dir/derivatives/sub-sspr${sub}/func
+	seclevel_dir=$out_dir/second_level
+	num_runs=$(num_runs_of $subject)
+	echo "subject ${sub}: ${num_runs} runs"
+
+	for variant in $variants; do
+		for design in $designs; do
+			[ $run_plain -eq 1 ] && run_second_level plain $design $variant
+			[ $run_vasa  -eq 1 ] && run_second_level vasa  $design $variant
+		done
+	done
+}
+
+for subject in {1..41}; do
+	process_subject $subject &
+done
 wait
 echo "All parallel processes completed."
-

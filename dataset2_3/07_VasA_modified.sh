@@ -14,16 +14,10 @@
 
 
 project_dir=/data/pt_02661_raw/Heatpain  # general project folder
-fsl_dir=/afs/cbs.mpg.de/software/fsl/6.0.3/ubuntu-bionic-amd64  # where your FSL is located
 
-# add FSL to the path
-FSLDIR=${fsl_dir}
-. ${FSLDIR}/etc/fslconf/fsl.sh
-PATH=${FSLDIR}/bin:${PATH}
-export FSLDIR PATH
 
 process_subject() {
-  	sub=$1
+  	subject=$1
 	printf -v sub "%02d" $subject
 	echo "subject: " $sub
 	sub_dir=$project_dir/derivatives/sub-sspr${sub}/func
@@ -42,22 +36,28 @@ process_subject() {
 	else
 		tr=1.12
 	fi
-			
-	for run in $(seq 1 $num_runs); do
-
-		echo "Run: " ${run}
+	
+	
+	for design in block_z6mm_layers block_z6mm_gmwm; do
+	#block_2mm_susan onset_2mm_susan block_no_smooth onset_no_smooth block_2mm_susan_even_odd onset_2mm_susan_even_odd
+		echo $design
+		cd $sub_dir
 		
-		for design in block_2mm_susan onset_2mm_susan block_2mm_susan_even_odd onset_2mm_susan_even_odd block_no_smooth onset_no_smooth; do
-			echo $design
-			cd $sub_dir
+		for run in $(seq 1 $num_runs); do
+
+			echo "Run: " ${run}
+		
 			feat_dir=$sub_dir/run-${run}/feat_${design}.feat
-			vasa_dir=$sub_dir/run-${run}/vasa_feat_${design}.feat
+			ols_dir=$sub_dir/run-${run}/film_ols_${design}
+			vasa_dir=$sub_dir/run-${run}/vasa2_film_ols_${design}.feat
 			
+			rm -rf ${vasa_dir}
 			cp -r ${feat_dir} ${vasa_dir}
 			
-			# change to directory containing residuals
+			# replace the residuals with the ones from OLS
+			cp -f $ols_dir/res4d.nii.gz $vasa_dir/stats/res4d.nii.gz
 			cd ${vasa_dir}/stats
-
+			
 			# linearly detrend (and demean) data
 			echo "Detrending 4D residuals..."
 			if [ -f tmpReg.txt ]; then
@@ -66,6 +66,7 @@ process_subject() {
 			for t in $(seq 1 1 $(fslval res4d.nii.gz dim4)); do
 				echo $t >> tmpReg.txt;
 			done
+			
 			fsl_glm -i res4d.nii.gz -d tmpReg.txt --out_res=tmpDetrend.nii.gz -m ${vasa_dir}/mask.nii --demean
 
 			# calculate power spectral density image of residuals and take square root
@@ -78,7 +79,7 @@ process_subject() {
 			echo "Selecting frequencies between 0.01 and 0.08 Hz..."
 			nyquistFreq=$(echo "1/(2*${tr})" | bc -l)
 			numFreqBins=$(fslval tmpNormSquareRootPSD.nii.gz dim4)
-			binWidth=$(echo "1/(${numFreqBins}*2)" | bc -l)
+			binWidth=$(echo "${nyquistFreq}/${numFreqBins}" | bc -l)
 			
 			# find which images correspond to 0.01Hz (or just above) and to 0.08Hz (or just below)
 			freqLo=$binWidth
@@ -93,6 +94,7 @@ process_subject() {
 				freqHi=$(echo "$freqHi+$binWidth" | bc -l)
 				indexHi=$(($indexHi+1))
 			done
+			echo "Using bins ${indexLo}-${indexHi} (bin width ${binWidth} Hz)"
 			
 			# select frequencies between 0.01 and 0.08
 			fslroi tmpNormSquareRootPSD.nii.gz tmpFiltNormSquareRootPSD.nii.gz $(($indexLo-1)) $((($indexHi-$indexLo)+1))
@@ -121,10 +123,11 @@ process_subject() {
 				fi
 			fi
 			for c in $(seq 1 $num_contrasts); do
-			    conImg=cope${c}.nii.gz
-			    fslmaths ${conImg} -div vasaSmooth0mm.nii.gz $(remove_ext $conImg)_vasa.nii.gz
-			    rm -f ${conImg}
-			    mv $(remove_ext $conImg)_vasa.nii.gz ${conImg}
+			
+			    fslmaths cope${c}.nii.gz -div vasaSmooth0mm.nii.gz cope${c}.nii.gz
+			    
+			    fslmaths varcope${c}.nii.gz -div vasaSmooth0mm.nii.gz -div vasaSmooth0mm.nii.gz varcope${c}.nii.gz
+			   
 			done
 
 			# clean up
@@ -138,8 +141,7 @@ process_subject() {
 
 # Loop across subjects for data preparation in parallel
 for subject in {1..41}; do
-	printf -v sub "%02d" $subject
-	process_subject $sub & 
+	process_subject $subject & 
 done
 
 # Wait for all background processes to finish

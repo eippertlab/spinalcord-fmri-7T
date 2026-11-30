@@ -1,16 +1,50 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+Dice coefficient (EPI vs. ME-GRE cord segmentation) as the participant
+selection criterion (Figure 2D, upper panel).
+
+Reworked version of Fig_2D_dice_coeff.py. One value per participant.
+  1. Selection check (independent groups, same session/protocol):
+     screening participants later SELECTED for Dataset 2 (n = 16) vs. those
+     NOT selected (n = 43), all from their Dataset 1 screening scan.
+     (The original compared all 59 screening participants with the Dataset 2
+     session, but the 16 selected people are in both groups, so the samples
+     were not independent.)
+  2. Stability check (paired, same 16 people):
+     screening-session Dice vs. Dataset 2-session Dice.
+The figure is unchanged in layout (screening vs. Dataset 2 session, with
+lines connecting the same person); connections are now built from the ID
+mapping instead of hard-coded row indices.
+
+Original by Ulrike Horn, reworked 11/2026.
+"""
+
 import os
 import numpy as np
 import pandas as pd
 import nibabel as nib
 import seaborn as sns
 import matplotlib.pyplot as plt
-from scipy.stats import ttest_ind, levene
+from scipy import stats
 
+# Paths
 main_path = '/data/pt_02661_raw/Heatpain/derivatives'
 screening_path = '/data/pt_02616/data/derivatives'
 
 color_lilac = [117/255, 112/255, 179/255]
 color_lilac_bright = [188/255, 189/255, 220/255]
+
+# screening participants with usable functional data
+# (29 and 60: no functional images, 56: severe artifacts)
+screening_ids = [s for s in range(1, 63) if s not in (29, 56, 60)]
+
+# Dataset 2 participant -> screening ID
+sspr_to_screening = {1: 1, 2: 15, 3: 3, 4: 32, 5: 9, 6: 17, 7: 22, 8: 19,
+                     9: 12, 10: 48, 11: 43, 12: 41, 13: 46, 14: 57, 15: 59, 16: 58}
+assert len(set(sspr_to_screening.values())) == 16
+assert all(s in screening_ids for s in sspr_to_screening.values())
+selected_ids = set(sspr_to_screening.values())
 
 
 def dice_coefficient(image1, image2):
@@ -18,170 +52,123 @@ def dice_coefficient(image1, image2):
     return (2. * intersection) / (np.sum(image1) + np.sum(image2))
 
 
-# dataset 2
-subjects = np.arange(1, 17)
-selected = pd.DataFrame([])
-for isub in subjects:
-    sub_id = 'sub-sspr' + '{:02d}'.format(isub)
-    # get the EPI segmentation
-    bold = os.path.join(main_path, sub_id, 'func', 'second_level', 'MOCO_MEAN_deepseg_manual.nii.gz')
-    bold_img = nib.load(bold).get_fdata()
-    bold_img_bin = (bold_img > 0).astype(int)
-    # get the anatomical segmentation (in EPI space)
-    megre = os.path.join(main_path, sub_id, 'anat_t2s', 'MEGRE_RMS_MOCO_MEAN_seg_EPIspace_translation.nii.gz')
-    megre_img = nib.load(megre).get_fdata()
-    megre_img_bin = (megre_img > 0).astype(int)
+def dice_from_files(bold_file, megre_file):
+    bold_bin = (nib.load(bold_file).get_fdata() > 0).astype(int)
+    megre_bin = (nib.load(megre_file).get_fdata() > 0).astype(int)
+    return dice_coefficient(bold_bin, megre_bin)
 
-    DC_bold = dice_coefficient(bold_img_bin, megre_img_bin)
-    df = pd.DataFrame([DC_bold], columns=['dice'])
-    df['subject'] = sub_id
-    selected = pd.concat([selected, df])
 
-# screening dataset
-subjects = np.arange(1, 63)
-# two subjects do not have functional images
-subjects = subjects[subjects != 29]
-subjects = subjects[subjects != 60]
-# this one had bad artifacts
-subjects = subjects[subjects != 56]
-screening = pd.DataFrame([])
-for isub in subjects:
-    sub_id = 'sub-' + '{:03d}'.format(isub)
-    # get the EPI segmentation
-    bold = os.path.join(screening_path, sub_id, 'func', 'sosGREp3', 'MOCO_MEAN_deepseg_manual.nii.gz')
-    bold_img = nib.load(bold).get_fdata()
-    bold_img_bin = (bold_img > 0).astype(int)
-    # get the anatomical segmentation (in EPI space)
-    megre = os.path.join(screening_path, sub_id, 'anat_t2s', 'MEGRE_RMS_MOCO_MEAN_seg_EPIspace_translation.nii.gz')
-    megre_img = nib.load(megre).get_fdata()
-    megre_img_bin = (megre_img > 0).astype(int)
+def hedges_g(x, y):
+    n1, n2 = len(x), len(y)
+    sp = np.sqrt(((n1 - 1) * np.var(x, ddof=1) + (n2 - 1) * np.var(y, ddof=1)) / (n1 + n2 - 2))
+    return (np.mean(x) - np.mean(y)) / sp * (1 - 3 / (4 * (n1 + n2) - 9))
 
-    DC_bold = dice_coefficient(bold_img_bin, megre_img_bin)
-    df = pd.DataFrame([DC_bold], columns=['dice'])
-    df['dataset'] = ['screening']
-    df['subject'] = sub_id
-    screening = pd.concat([screening, df])
 
-selected.reset_index(drop=True, inplace=True)
-screening.reset_index(drop=True, inplace=True)
+# -----------------------------------------------------------------------------
+# Collect one Dice value per participant and session
+# -----------------------------------------------------------------------------
+rows = []
+for s in screening_ids:
+    sub_id = 'sub-{:03d}'.format(s)
+    dc = dice_from_files(
+        os.path.join(screening_path, sub_id, 'func', 'sosGREp3', 'MOCO_MEAN_deepseg_manual.nii.gz'),
+        os.path.join(screening_path, sub_id, 'anat_t2s', 'MEGRE_RMS_MOCO_MEAN_seg_EPIspace_translation.nii.gz'))
+    rows.append({'screening_id': s, 'session': 'screening', 'selected': s in selected_ids, 'dice': dc})
 
+for sspr, s in sspr_to_screening.items():
+    sub_id = 'sub-sspr{:02d}'.format(sspr)
+    dc = dice_from_files(
+        os.path.join(main_path, sub_id, 'func', 'second_level', 'MOCO_MEAN_deepseg_manual.nii.gz'),
+        os.path.join(main_path, sub_id, 'anat_t2s', 'MEGRE_RMS_MOCO_MEAN_seg_EPIspace_translation.nii.gz'))
+    rows.append({'screening_id': s, 'session': 'dataset2', 'selected': True, 'dice': dc})
+
+df = pd.DataFrame(rows)
+os.makedirs(os.path.join(main_path, 'results'), exist_ok=True)
+df.to_csv(os.path.join(main_path, 'results', 'dice_selection_participant_level.csv'), index=False)
+
+scr = df[df['session'] == 'screening']
+sel = np.asarray(scr.loc[scr['selected'], 'dice'], dtype=float)
+not_sel = np.asarray(scr.loc[~scr['selected'], 'dice'], dtype=float)
+paired = df[df['selected']].pivot(index='screening_id', columns='session', values='dice').dropna()
+x_scr = paired['screening'].values
+x_ds2 = paired['dataset2'].values
+
+# -----------------------------------------------------------------------------
+# 1. Selection check: selected vs. not selected (screening session)
+# -----------------------------------------------------------------------------
+print('=== 1. Selected vs. not selected (screening session) ===')
+print('All screening (n = {}): mean Dice {:.3f} (SD {:.3f})'.format(
+    len(scr), scr['dice'].mean(), scr['dice'].std(ddof=1)))
+print('Selected      (n = {}): mean Dice {:.3f} (SD {:.3f})'.format(len(sel), sel.mean(), sel.std(ddof=1)))
+print('Not selected  (n = {}): mean Dice {:.3f} (SD {:.3f})'.format(len(not_sel), not_sel.mean(), not_sel.std(ddof=1)))
+welch = stats.ttest_ind(sel, not_sel, equal_var=False)
+ci = welch.confidence_interval(0.95)
+print('Difference: {:.3f} [95% CI {:.3f}, {:.3f}]'.format(sel.mean() - not_sel.mean(), ci.low, ci.high))
+print('Welch t({:.1f}) = {:.2f}, p = {:.3g}, Hedges g = {:.2f}'.format(
+    welch.df, welch.statistic, welch.pvalue, hedges_g(sel, not_sel)))
+mw = stats.mannwhitneyu(sel, not_sel, alternative='two-sided')
+print('(Robustness) Mann-Whitney U = {:.0f}, p = {:.3g}'.format(mw.statistic, mw.pvalue))
+print('Rank of selected participants within screening sample (1 = highest Dice):')
+ranks = scr['dice'].rank(ascending=False).values[scr['selected'].values]
+print(np.sort(ranks).astype(int))
+
+# -----------------------------------------------------------------------------
+# 2. Stability check: same 16 participants, screening vs. Dataset 2 session
+# -----------------------------------------------------------------------------
+print('\n=== 2. Screening vs. Dataset 2 session (same 16 participants) ===')
+print('Screening session: mean Dice {:.3f} (SD {:.3f})'.format(x_scr.mean(), x_scr.std(ddof=1)))
+print('Dataset 2 session: mean Dice {:.3f} (SD {:.3f})'.format(x_ds2.mean(), x_ds2.std(ddof=1)))
+rel = stats.ttest_rel(x_ds2, x_scr)
+d_z = np.mean(x_ds2 - x_scr) / np.std(x_ds2 - x_scr, ddof=1)
+print('Paired t({}) = {:.2f}, p = {:.3g}, d_z = {:.2f}'.format(int(rel.df), rel.statistic, rel.pvalue, d_z))
+r, p_r = stats.pearsonr(x_scr, x_ds2)
+print('Across-session correlation: r = {:.2f}, p = {:.3g}'.format(r, p_r))
+
+# -----------------------------------------------------------------------------
+# Figure 
+# -----------------------------------------------------------------------------
 sns.set_context("poster")
 sns.set_style("ticks")
 jitter = 0.1
-
-# order: violinplot, boxplot, raw data, raw data, boxplot, violinplot
-positions = [0.5, 0.75, 1.25, 2.25, 2.75, 3]
+positions = [0.5, 0.75, 1.25, 2.25, 2.75, 3]  # violin, box, dots, dots, box, violin
 width_violin = 0.8
 width_box = 0.2
 
-screening_x_jitter = pd.DataFrame(np.random.normal(loc=positions[2], scale=jitter, size=(len(screening), 1)),
-                                  columns=['jitter'])
-selected_x_jitter = pd.DataFrame(np.random.normal(loc=positions[3], scale=jitter, size=(len(selected), 1)),
-                                 columns=['jitter'])
+screening = scr.reset_index(drop=True).copy()
+selected = df[df['session'] == 'dataset2'].reset_index(drop=True).copy()
+screening['jitter'] = np.random.normal(loc=positions[2], scale=jitter, size=len(screening))
+selected['jitter'] = np.random.normal(loc=positions[3], scale=jitter, size=len(selected))
 
-fig, ax = plt.subplots(1, 1, figsize=(6, 10), sharey=True)
-# fig.suptitle("Dice coefficient", fontsize=30)
+fig, ax = plt.subplots(1, 1, figsize=(6, 10))
+for values, pos, side, col in [(screening['dice'], positions[0], 'low', color_lilac_bright),
+                               (selected['dice'], positions[5], 'high', color_lilac)]:
+    v = ax.violinplot(values, positions=[pos], showmeans=False, showextrema=False,
+                      showmedians=False, side=side, widths=width_violin)  # matplotlib >= 3.9
+    for pc in v['bodies']:
+        pc.set_facecolor(col)
+        pc.set_edgecolor('black')
+        pc.set_linewidth(1.2)
+        pc.set_alpha(0.7)
+for values, pos, col in [(screening['dice'], positions[1], color_lilac_bright),
+                         (selected['dice'], positions[4], color_lilac)]:
+    bp = sns.boxplot(ax=ax, x=np.repeat(pos, len(values)), y=values, color=col,
+                     width=width_box, native_scale=True, showfliers=False)
+for patch in ax.patches:
+    r_, g_, b_, _ = patch.get_facecolor()
+    patch.set_facecolor((r_, g_, b_, 0.7))
 
-v1 = ax.violinplot(screening['dice'], positions=[positions[0]], showmeans=False, showextrema=False,
-                   showmedians=False, side="low", widths=width_violin)  # `side` param requires matplotlib 3.9+
-for pc in v1['bodies']:
-    pc.set_facecolor(color_lilac_bright)
-    pc.set_edgecolor('black')
-    pc.set_linewidth(1.2)
-    pc.set_alpha(0.7)
+sns.scatterplot(ax=ax, data=screening, x='jitter', y='dice', color=color_lilac_bright,
+                zorder=100, edgecolor='black', alpha=0.6, linewidth=1.2)
+sns.scatterplot(ax=ax, data=selected, x='jitter', y='dice', color=color_lilac,
+                zorder=100, edgecolor='black', alpha=0.6, linewidth=1.2)
 
-a = sns.boxplot(ax=ax, x=np.repeat(positions[1], len(screening)),
-                y=screening['dice'], color=color_lilac_bright, width=width_box, native_scale=True, showfliers=False)
-for patch in a.patches:
-    r, g, b, al = patch.get_facecolor()
-    patch.set_facecolor((r, g, b, 0.7))
+# connect the same person across sessions (by ID, not by row position)
+scr_by_id = screening.set_index('screening_id')
+for _, row in selected.iterrows():
+    s = row['screening_id']
+    ax.plot([scr_by_id.loc[s, 'jitter'], row['jitter']], [scr_by_id.loc[s, 'dice'], row['dice']],
+            color='gray', linewidth=1.0, linestyle='-', zorder=-1)
 
-c = sns.boxplot(ax=ax, x=np.repeat(positions[4], len(selected)),
-                y=selected['dice'], color=color_lilac, width=width_box, native_scale=True, showfliers=False)
-for patch in c.patches:
-    r, g, b, al = patch.get_facecolor()
-    patch.set_facecolor((r, g, b, 0.7))
-
-v2 = ax.violinplot(selected['dice'], positions=[positions[5]], showmeans=False, showextrema=False,
-                   showmedians=False, side="high", widths=width_violin)
-for pc in v2['bodies']:
-    pc.set_facecolor(color_lilac)
-    pc.set_edgecolor('black')
-    pc.set_linewidth(1.2)
-    pc.set_alpha(0.7)
-
-df_screening = pd.DataFrame({'jitter': screening_x_jitter['jitter'], 'dice': screening['dice']})
-df_selected = pd.DataFrame({'jitter': selected_x_jitter['jitter'], 'dice': selected['dice']})
-sns.scatterplot(ax=ax, data=df_screening, x='jitter', y='dice', color=color_lilac_bright, zorder=100,
-                edgecolor='black', alpha=0.6, linewidth=1.2)
-sns.scatterplot(ax=ax, data=df_selected, x='jitter', y='dice', color=color_lilac, zorder=100,
-                edgecolor='black', alpha=0.6, linewidth=1.2)
-
-# these subjects were the ones selected
-# sspr01 = screening 001
-ax.plot([screening_x_jitter.loc[0, 'jitter'], selected_x_jitter.loc[0, 'jitter']],
-        [screening.loc[0, 'dice'], selected.loc[0, 'dice']],
-        color='gray', linewidth=1.0, linestyle='-', zorder=-1)
-# sspr02 = screening 015
-ax.plot([screening_x_jitter.loc[14, 'jitter'], selected_x_jitter.loc[1, 'jitter']],
-        [screening.loc[14, 'dice'], selected.loc[1, 'dice']],
-        color='gray', linewidth=1.0, linestyle='-', zorder=-1)
-# sspr03 = screening 003
-ax.plot([screening_x_jitter.loc[2, 'jitter'], selected_x_jitter.loc[2, 'jitter']],
-        [screening.loc[2, 'dice'], selected.loc[2, 'dice']],
-        color='gray', linewidth=1.0, linestyle='-', zorder=-1)
-# sspr04 = screening 032 (=031 because of exclusion of 29)
-ax.plot([screening_x_jitter.loc[30, 'jitter'], selected_x_jitter.loc[3, 'jitter']],
-        [screening.loc[30, 'dice'], selected.loc[3, 'dice']],
-        color='gray', linewidth=1.0, linestyle='-', zorder=-1)
-# sspr05 = screening 009
-ax.plot([screening_x_jitter.loc[8, 'jitter'], selected_x_jitter.loc[4, 'jitter']],
-        [screening.loc[8, 'dice'], selected.loc[4, 'dice']],
-        color='gray', linewidth=1.0, linestyle='-', zorder=-1)
-# sspr06 = screening 017
-ax.plot([screening_x_jitter.loc[16, 'jitter'], selected_x_jitter.loc[5, 'jitter']],
-        [screening.loc[16, 'dice'], selected.loc[5, 'dice']],
-        color='gray', linewidth=1.0, linestyle='-', zorder=-1)
-# sspr07 = screening 022
-ax.plot([screening_x_jitter.loc[21, 'jitter'], selected_x_jitter.loc[6, 'jitter']],
-        [screening.loc[21, 'dice'], selected.loc[6, 'dice']],
-        color='gray', linewidth=1.0, linestyle='-', zorder=-1)
-# sspr08 = screening 019
-ax.plot([screening_x_jitter.loc[18, 'jitter'], selected_x_jitter.loc[7, 'jitter']],
-        [screening.loc[18, 'dice'], selected.loc[7, 'dice']],
-        color='gray', linewidth=1.0, linestyle='-', zorder=-1)
-# sspr09 = screening 012
-ax.plot([screening_x_jitter.loc[11, 'jitter'], selected_x_jitter.loc[8, 'jitter']],
-        [screening.loc[11, 'dice'], selected.loc[8, 'dice']],
-        color='gray', linewidth=1.0, linestyle='-', zorder=-1)
-# sspr10 = screening 048 (=047 because of exclusion of 29)
-ax.plot([screening_x_jitter.loc[46, 'jitter'], selected_x_jitter.loc[9, 'jitter']],
-        [screening.loc[46, 'dice'], selected.loc[9, 'dice']],
-        color='gray', linewidth=1.0, linestyle='-', zorder=-1)
-# sspr11 = screening 043 (=042 because of exclusion of 29)
-ax.plot([screening_x_jitter.loc[41, 'jitter'], selected_x_jitter.loc[10, 'jitter']],
-        [screening.loc[41, 'dice'], selected.loc[10, 'dice']],
-        color='gray', linewidth=1.0, linestyle='-', zorder=-1)
-# sspr12 = screening 041 (=040 because of exclusion of 29)
-ax.plot([screening_x_jitter.loc[39, 'jitter'], selected_x_jitter.loc[11, 'jitter']],
-        [screening.loc[39, 'dice'], selected.loc[11, 'dice']],
-        color='gray', linewidth=1.0, linestyle='-', zorder=-1)
-# sspr13 = screening 046 (=045 because of exclusion of 29)
-ax.plot([screening_x_jitter.loc[44, 'jitter'], selected_x_jitter.loc[12, 'jitter']],
-        [screening.loc[44, 'dice'], selected.loc[12, 'dice']],
-        color='gray', linewidth=1.0, linestyle='-', zorder=-1)
-# sspr14 = screening 057 (=055 because of exclusion of 29 and 56)
-ax.plot([screening_x_jitter.loc[54, 'jitter'], selected_x_jitter.loc[13, 'jitter']],
-        [screening.loc[54, 'dice'], selected.loc[13, 'dice']],
-        color='gray', linewidth=1.0, linestyle='-', zorder=-1)
-# sspr15 = screening 059 (=057 because of exclusion of 29 and 56)
-ax.plot([screening_x_jitter.loc[56, 'jitter'], selected_x_jitter.loc[14, 'jitter']],
-        [screening.loc[56, 'dice'], selected.loc[14, 'dice']],
-        color='gray', linewidth=1.0, linestyle='-', zorder=-1)
-# sspr16 = screening 058 (=056 because of exclusion of 29 and 56)
-ax.plot([screening_x_jitter.loc[55, 'jitter'], selected_x_jitter.loc[15, 'jitter']],
-        [screening.loc[55, 'dice'], selected.loc[15, 'dice']],
-        color='gray', linewidth=1.0, linestyle='-', zorder=-1)
 ax.set_xticks([0.5, 3.5])
 ax.set_xticklabels(['screening', 'selection'])
 ax.tick_params(axis='x', which='major', labelsize=25)
@@ -190,32 +177,6 @@ sns.despine()
 ax.set_xlabel('Dataset', fontsize=25)
 ax.set_ylabel('Dice coefficient', fontsize=25)
 plt.subplots_adjust(bottom=0.15, left=0.2)
-fig.savefig(os.path.join(main_path, 'results', 'dice_coeff_dataset2_with_connections.svg'), 
+fig.savefig(os.path.join(main_path, 'results', 'dice_coeff_dataset2_with_connections.svg'),
             transparent=True, bbox_inches='tight', format='svg')
 plt.show()
-
-# Stats
-print('Screening dataset mean: {}'.format(round(np.mean(df_screening['dice']), 3)))
-print('Screening dataset std: {}'.format(round(np.std(df_screening['dice']), 3)))
-print('Selected dataset mean: {}'.format(round(np.mean(df_selected['dice']), 3)))
-print('Selected dataset std: {}'.format(round(np.std(df_selected['dice']), 3)))
-
-stat, p_value = levene(screening['dice'], selected['dice'])
-if p_value < 0.05:
-    print('Variances are not equal, p-value: {}'.format(round(p_value,3)))
-    equal_var = False
-else:
-    print('Variances are equal, p-value: {}'.format(round(p_value,3)))
-    equal_var = True
-t_test = ttest_ind(screening['dice'], selected['dice'], 
-                   alternative='less', equal_var=equal_var)
-print('T value: {}'.format(round(t_test.statistic, 3)))
-print('p value: {}'.format(t_test.pvalue))
-print('DF: {}'.format(round(t_test.df, 3)))
-
-# Calculate Cohen's d manually
-n1, n2 = len(screening['dice']), len(selected['dice'])
-var1, var2 = np.var(screening['dice'], ddof=1), np.var(selected['dice'], ddof=1)
-sp = np.sqrt(((n1 - 1) * var1 + (n2 - 1) * var2) / (n1 + n2 - 2))
-cohens_d = (np.mean(screening['dice']) - np.mean(selected['dice'])) / sp
-print('Cohens D: {}'.format(round(cohens_d, 3)))
