@@ -108,7 +108,7 @@ welch = stats.ttest_ind(selec, not_selec, equal_var=False)
 ci = welch.confidence_interval(0.95)
 print('Difference: {:.2f} [95% CI {:.2f}, {:.2f}], i.e. {:.1f}% higher in selected'.format(
     diff, ci.low, ci.high, perc))
-print('Welch t({:.1f} = {:.2f}, p = {:.3g}, Hedges g = {:.2f}'.format(
+print('Welch t({:.1f} = {:.2f}), p = {:.3g}, Hedges g = {:.2f}'.format(
     welch.df, welch.statistic, welch.pvalue, hedges_g(selec, not_selec)))
 mw = stats.mannwhitneyu(selec, not_selec, alternative='two-sided')
 print('Robustness check: Mann-Whitney U = {:.0f}, p = {:.3g}'.format(

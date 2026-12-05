@@ -61,7 +61,7 @@ excluded_in_both="1 12"     # measured twice (in dataset 2 and 3) -> left out of
 randomise_opts="-v 2 -1 --uncorrp -T -x -c 2.3 -C 2.3"
 randomise_seed=1            # fixed seed -> reproducible permutation p-values (empty = random)
 roi_mask=dh_left_C6         # target ROI (in masks/)
-atlas_masks="atlas_C6_L1L2_left_PAM50 atlas_C6_L3L4_left_PAM50 atlas_C6_L5L6_left_PAM50 atlas_C6_L7ToL10_left_PAM50"
+atlas_masks="atlas_C6_L1L2_left_PAM50 atlas_C6_L3L4_left_PAM50 atlas_C6_L5L6_left_PAM50 atlas_C6_L7ToL9_left_PAM50"
 
 # signal_limits: which copes define where subjects have data
 signal_ref_analysis=block_design_2mm_susan
@@ -317,7 +317,7 @@ step_create_masks() {
 	fslmaths ${sct_dir}/data/PAM50/template/PAM50_gm.nii.gz -thr 0.5 -bin ${mask_dir}/PAM50_gm_bin
 	# laminar atlas from 13_atlas_to_PAM50.sh
 	for side in left right; do
-		for lam in L1L2 L3L4 L5L6 L7ToL10; do
+		for lam in L1L2 L3L4 L5L6 L7ToL9; do
 			cp ${atlas_dir}/atlas_C6_${lam}_${side}_PAM50.nii.gz ${mask_dir}/
 		done
 	done
@@ -334,7 +334,7 @@ step_cut_masks() {
 		done
 		for level in $levels; do names+=(C${level}); done
 		for side in left right; do
-			for lam in L1L2 L3L4 L5L6 L7ToL10; do names+=(atlas_C6_${lam}_${side}_PAM50); done
+			for lam in L1L2 L3L4 L5L6 L7ToL9; do names+=(atlas_C6_${lam}_${side}_PAM50); done
 		done
 		for m in "${names[@]}"; do
 			zcut $mask_dir/${m} $out/${m}_cut $dataset

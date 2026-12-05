@@ -174,7 +174,7 @@ for isub in subjects:
 correlations = np.asarray(correlations)
 z_corr = np.arctanh(correlations)
 
-print('Average correlation (back-transformed mean of Fisher z: {:.3f}'.format(np.tanh(z_corr.mean())))
+print('Average correlation (back-transformed mean of Fisher z): {:.3f}'.format(np.tanh(z_corr.mean())))
 print('Arithmetic mean r: {:.3f}, SD of r: {:.3f}'.format(correlations.mean(), correlations.std(ddof=1)))
 
 print('Range of r-values: {:.3f} to {:.3f}'.format(correlations.min(), correlations.max()))

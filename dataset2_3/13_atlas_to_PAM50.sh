@@ -94,7 +94,7 @@ fi
 if [ $warp_labels = 1 ]; then
 	
 	echo "Warping all atlas labels to reference slice"
-	for label in C6_L1L2_manual C6_L3L4_manual C6_L5L6_manual C6_L7ToL10_manual; do
+	for label in C6_L1L2_manual C6_L3L4_manual C6_L5L6_manual C6_L7ToL9_manual; do
 		echo "${label}"
 		
 		isct_antsApplyTransforms \
@@ -135,7 +135,7 @@ if [ $register_neighbors = 1 ]; then
 			--shrink-factors 4x1 \
 			--verbose 1
 		
-		for label in C6_L1L2_manual C6_L3L4_manual C6_L5L6_manual C6_L7ToL10_manual; do
+		for label in C6_L1L2_manual C6_L3L4_manual C6_L5L6_manual C6_L7ToL9_manual; do
 			echo "${label}"
 			
 			isct_antsApplyTransforms \
@@ -158,7 +158,7 @@ fi
 if [ $merge = 1 ]; then
 
 	echo "Merge all slices into composite images"
-	for label in C6_L1L2_manual C6_L3L4_manual C6_L5L6_manual C6_L7ToL10_manual; do
+	for label in C6_L1L2_manual C6_L3L4_manual C6_L5L6_manual C6_L7ToL9_manual; do
 		echo "${label}"
 		fslmerge -z ${label}_Highres.nii.gz $(/bin/ls -1 ${label}_slice*_warped.nii.gz)
 	done
@@ -168,7 +168,7 @@ fi
 if [ $downsampling = 1 ]; then
 
 	echo "Downsampling the resulting images"
-	for label in C6_L1L2_manual C6_L3L4_manual C6_L5L6_manual C6_L7ToL10_manual; do
+	for label in C6_L1L2_manual C6_L3L4_manual C6_L5L6_manual C6_L7ToL9_manual; do
 		echo "${label}"
 		sct_resample -i ${label}_Highres.nii.gz -mm 0.5x0.5x0.5 -o ${label}_PAM50.nii.gz
 	done
@@ -178,7 +178,7 @@ fi
 if [ $binarize = 1 ]; then
 
 	echo "Binarizing the resulting images"
-	for label in C6_L1L2_manual C6_L3L4_manual C6_L5L6_manual C6_L7ToL10_manual; do
+	for label in C6_L1L2_manual C6_L3L4_manual C6_L5L6_manual C6_L7ToL9_manual; do
 		echo "${label}"
 		sct_maths -i ${label}_PAM50.nii.gz -bin 0.5 -o ${label}_PAM50_bin.nii.gz
 	done
@@ -206,7 +206,7 @@ if [ $pad = 1 ]; then
 	dim3=$(echo $dims | awk '{print $3}')
 	fslroi ${blank} ${zero_above} 0 -1 0 -1 $(($end+1)) $(($dim3-$end-1))
 	
-	for label in C6_L1L2 C6_L3L4 C6_L5L6 C6_L7ToL10; do
+	for label in C6_L1L2 C6_L3L4 C6_L5L6 C6_L7ToL9; do
 		echo "${label}"
 		
 		label_img=${label}_manual_PAM50_bin.nii.gz
@@ -220,7 +220,7 @@ fi
 
 if [ $cut_middle = 1 ]; then
 	echo "Cutting all masks in the middle to have left and right masks"
-	for label in C6_L1L2 C6_L3L4 C6_L5L6 C6_L7ToL10; do
+	for label in C6_L1L2 C6_L3L4 C6_L5L6 C6_L7ToL9; do
 		echo "${label}"
 		fslmaths atlas_${label}_PAM50.nii.gz -roi 0 70 0 -1 0 -1 0 1 atlas_${label}_right_PAM50.nii.gz
 		fslmaths atlas_${label}_PAM50.nii.gz -roi 71 70 0 -1 0 -1 0 1 atlas_${label}_left_PAM50.nii.gz

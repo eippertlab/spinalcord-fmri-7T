@@ -117,7 +117,7 @@ plt.tight_layout()
 ax.spines['top'].set_visible(False)
 ax.spines['left'].set_visible(False)
 fig.savefig(os.path.join(main_path, 'results',
-                         'density_' + design + '_2mm_susan_vasa_' + 
+                         'density_' + design + '_2mm_susan_vasa2_' + 
                          dataset + '_uncorr_tmap_cord_only_levels_' +
                          str(plot_levels) + '.svg'), bbox_inches='tight', 
             transparent=True, format='svg')

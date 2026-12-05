@@ -37,6 +37,6 @@ In each of these folders there are bash and python scripts that can be run in th
 
 * Bash: GNU bash, version 5.2.15(1)-release (x86_64-pc-linux-gnu)
 * Spinal cord toolbox: 6.1
-* FSL version 6.0.3
+* FSL version 6.0.7.13
 * ANTs version 2.3.1
 * Python version 3.12

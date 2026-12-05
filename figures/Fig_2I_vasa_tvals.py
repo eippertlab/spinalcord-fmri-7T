@@ -26,10 +26,10 @@ import matplotlib.pyplot as plt
 from scipy import stats
 
 # -----------------------------------------------------------------------------
-# Settings (environment variables only used for testing)
+# Settings
 # -----------------------------------------------------------------------------
 data_path = '/data/pt_02661_raw/Heatpain/derivatives/group_analysis'
-result_path = '/data/pt_02661_raw/Heatpain/derivatives/results/vasa'
+result_path = '/data/pt_02661_raw/Heatpain/manuscript/results/'
 os.makedirs(result_path, exist_ok=True)
 
 dataset = 'both'
@@ -41,6 +41,8 @@ rng = np.random.default_rng(2026)
 paths = {'without': os.path.join(data_path, dataset, design + '_design_2mm_susan'),
          'vasa': os.path.join(data_path, dataset, design + '_design_2mm_susan_vasa2')}
 
+plt.rcParams['svg.fonttype'] = 'none'
+plt.rcParams['font.family'] = 'Arial'
 
 def load(path):
     return nib.load(path).get_fdata()
@@ -189,3 +191,14 @@ plt.tight_layout()
 fig.savefig(os.path.join(result_path, 'vasa_tvalues_scatter_all_voxels_{}_{}.svg'.format(design, roi)),
             transparent=True, bbox_inches='tight', format='svg')
 plt.show()
+
+
+fwe_v = p_fwe['vasa'] < 0.05
+fwe_w = p_fwe['without'] < 0.05
+print('\n=== Figure 2I voxel groups (TFCE-FWE p < 0.05) ===')
+print('Voxels in {}: {}'.format(roi, mask.sum()))
+print('FWE significant in both:          {}'.format(np.sum(fwe_v & fwe_w)))
+print('FWE significant with VasA only:   {}'.format(np.sum(fwe_v & ~fwe_w)))
+print('FWE significant without VasA only: {}'.format(np.sum(~fwe_v & fwe_w)))
+print('Not significant in either:        {}'.format(np.sum(~fwe_v & ~fwe_w)))
+print('Total FWE with VasA: {}, without VasA: {}'.format(fwe_v.sum(), fwe_w.sum()))

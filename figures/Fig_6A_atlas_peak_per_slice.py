@@ -8,11 +8,14 @@ import seaborn as sns
 
 
 data_path = '/data/pt_02661_raw/Heatpain/derivatives'
-result_path = '/data/pt_02661_raw/Heatpain/derivatives/results/'
+result_path = '/data/pt_02661_raw/Heatpain/manuscript/results/'
 
-design = 'onset'
+design = 'block'
 smooth = '2mm_susan_vasa2'  # 2mm_susan_vasa2 no_smooth_vasa2
 dataset = 'both'  # dataset2 dataset3 both
+
+plt.rcParams['svg.fonttype'] = 'none'
+plt.rcParams['font.family'] = 'Arial'
 
 t_map_file = os.path.join(data_path,
                           'group_analysis', dataset, design + '_design_' + smooth,
@@ -27,7 +30,7 @@ mask_dir = os.path.join(data_path, 'group_analysis', dataset, 'masks')
 rois = ['L1L2_left', 'L1L2_right',
         'L3L4_left', 'L3L4_right',
         'L5L6_left', 'L5L6_right',
-        'L7ToL10_left', 'L7ToL10_right']
+        'L7ToL9_left', 'L7ToL9_right']
 
 color_ventral = [5/255, 113/255, 176/255]
 color_superficial = [252/255, 141/255, 89/255]
@@ -95,12 +98,12 @@ axs[1].set_title('Left side')
 axs[1].set_ylabel('# gray matter slice maxima')
 fig.suptitle('Number of t-value peaks in each atlas - {} design'.format(design))
 plt.tight_layout()
-fig.savefig(os.path.join(result_path, 'Atlas_Peak_value_counts_{}_{}.png'.format(design, smooth)), transparent=True)
+fig.savefig(os.path.join(result_path, 'Atlas_Peak_value_counts_{}_{}_{}.png'.format(design, dataset, smooth)), transparent=True)
 plt.show()
 
 fig2, axs2 = plt.subplots(1, 1, figsize=(3, 5), sharey=True)
 g = sns.barplot(data=df_wins[df_wins['Side'] == 'left'], y='Mask', x='Win_count', hue='Mask',
-                ax=axs2, order=['L7ToL10', 'L5L6', 'L3L4', 'L1L2'], palette=color_order)
+                ax=axs2, order=['L7ToL9', 'L5L6', 'L3L4', 'L1L2'], palette=color_order)
 axs2.set_title('Left side')
 axs2.set_xlabel('# gray matter slice maxima')
 axs2.set_ylabel('')
@@ -109,6 +112,6 @@ plt.tight_layout()
 axs2.spines['top'].set_visible(False)
 axs2.spines['right'].set_visible(False)
 fig2.savefig(os.path.join(result_path, 
-                          'Atlas_Peak_value_counts_{}_swapped_{}.svg'.format(design, smooth)), 
+                          'Atlas_Peak_value_counts_{}_{}_{}_swapped.svg'.format(design, dataset, smooth)), 
              transparent=True, format='svg', bbox_inches='tight')
 plt.show()
