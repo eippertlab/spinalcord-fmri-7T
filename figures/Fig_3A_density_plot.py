@@ -7,6 +7,7 @@ import matplotlib.pyplot as plt
 from scipy.ndimage import gaussian_filter1d
 
 main_path = '/data/pt_02661_raw/Heatpain/derivatives'
+result_path = '/data/pt_02661_raw/Heatpain/manuscript/results/'
 
 sns.set_context("poster")
 sns.set_style("ticks")
@@ -18,6 +19,8 @@ design = 'block'
 dataset = 'both'
 thresh = 0.01
 
+plt.rcParams['svg.fonttype'] = 'none'
+plt.rcParams['font.family'] = 'Arial'
 
 data_dir = os.path.join(main_path, 'group_analysis', dataset,
                         design + '_design_2mm_susan_vasa2', 'PAM50_cord')
@@ -116,7 +119,7 @@ ax.yaxis.tick_right()
 plt.tight_layout()
 ax.spines['top'].set_visible(False)
 ax.spines['left'].set_visible(False)
-fig.savefig(os.path.join(main_path, 'results',
+fig.savefig(os.path.join(result_path,
                          'density_' + design + '_2mm_susan_vasa2_' + 
                          dataset + '_uncorr_tmap_cord_only_levels_' +
                          str(plot_levels) + '.svg'), bbox_inches='tight', 

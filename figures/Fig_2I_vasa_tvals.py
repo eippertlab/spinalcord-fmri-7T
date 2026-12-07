@@ -166,10 +166,11 @@ sns.set_context('poster')
 sns.set_style('ticks')
 fwe_v = p_fwe['vasa'] < 0.05
 fwe_w = p_fwe['without'] < 0.05
-groups = [(~fwe_v & ~fwe_w, 'not significant', 'lightgray', 40),
-          (fwe_v & fwe_w, 'FWE both', 'black', 60),
-          (fwe_v & ~fwe_w, 'FWE with VasA only', 'tab:red', 60),
-          (~fwe_v & fwe_w, 'FWE without VasA only', 'tab:blue', 60)]
+groups = [
+          (~fwe_v & fwe_w, 'pFWE < 0.05 (only without VasA)', 'tab:blue', 60),
+          (fwe_v & ~fwe_w, 'pFWE < 0.05 (only with VasA)', 'tab:red', 60),
+          (fwe_v & fwe_w, 'pFWE < 0.05 (both)', 'black', 60),
+          (~fwe_v & ~fwe_w, 'pFWE >= 0.05', 'lightgray', 40)]
 
 fig, ax = plt.subplots(1, 1, figsize=(6, 7))
 for sel_vox, label, col, size in groups:
@@ -180,9 +181,12 @@ ax.legend(frameon=False, fontsize=12, loc='upper left')
 lims = [min(t['without'].min(), t['vasa'].min()) - 0.3, max(t['without'].max(), t['vasa'].max()) + 0.3]
 ax.plot(lims, lims, ls='--', c='.3', lw=1.5)
 xx = np.array(lims)
-ax.plot(xx, fit.intercept + fit.slope * xx, c='black', lw=2)
+#ax.plot(xx, fit.intercept + fit.slope * xx, c='black', lw=2)
 ax.set_xlim(lims)
 ax.set_ylim(lims)
+ticks = [v for v in plt.MultipleLocator(1).tick_values(*lims) if lims[0] <= v <= lims[1]]
+ax.set_xticks(ticks)
+ax.set_yticks(ticks)
 ax.set_aspect('equal', 'box')
 ax.set_xlabel('T-values without VasA', fontsize=25)
 ax.set_ylabel('T-values with VasA', fontsize=25)

@@ -14,12 +14,15 @@ import matplotlib as mpl
 import nibabel as nib
 
 project_dir = '/data/pt_02661_raw/Heatpain/derivatives/group_analysis'
-out_dir = '/data/pt_02661_raw/Heatpain/derivatives/results/spatial_specificity'
+result_path = '/data/pt_02661_raw/Heatpain/manuscript/results/'
 
 dataset = 'both'
 design = 'block_design_2mm_susan_vasa2'
 with_legend = True
 thresh = 0.05
+
+plt.rcParams['svg.fonttype'] = 'none'
+plt.rcParams['font.family'] = 'Arial'
 
 data_dir = os.path.join(project_dir, dataset, design, 'PAM50_cord')
 mask_dir = os.path.join(project_dir, dataset, 'masks')
@@ -110,8 +113,8 @@ else:
 plt.tight_layout()
 ax.spines['top'].set_visible(False)
 ax.spines['right'].set_visible(False)
-fig.savefig(os.path.join(out_dir, 'barchart_horns_' + design + 
-                         '_2mm_susan_vasa2_' + dataset + '_uncorr_tmap_percent.svg'),
+fig.savefig(os.path.join(result_path, 'barchart_horns_' + design + 
+                         '_' + dataset + '_uncorr_tmap_percent.svg'),
             transparent=True, format='svg', bbox_inches='tight')
 
 plt.show()
@@ -138,8 +141,8 @@ elif 'block' in design:
 plt.tight_layout()
 ax2.spines['top'].set_visible(False)
 ax2.spines['right'].set_visible(False)
-fig2.savefig(os.path.join(out_dir, 'barchart_horns_' + design + 
-                         '_2mm_susan_vasa2_' + dataset + '_uncorr_tmap_percent_LR.svg'),
+fig2.savefig(os.path.join(result_path, 'barchart_horns_' + design + 
+                         '_' + dataset + '_uncorr_tmap_percent_LR.svg'),
             transparent=True, format='svg', bbox_inches='tight')
 plt.show()
 
@@ -163,7 +166,7 @@ elif 'block' in design:
 plt.tight_layout()
 ax3.spines['top'].set_visible(False)
 ax3.spines['right'].set_visible(False)
-fig3.savefig(os.path.join(out_dir, 'barchart_horns_' + design + 
-                         '_2mm_susan_vasa2_' + dataset + '_uncorr_tmap_percent_DV.svg'),
+fig3.savefig(os.path.join(result_path, 'barchart_horns_' + design + 
+                         '_' + dataset + '_uncorr_tmap_percent_DV.svg'),
             transparent=True, format='svg', bbox_inches='tight')
 plt.show()

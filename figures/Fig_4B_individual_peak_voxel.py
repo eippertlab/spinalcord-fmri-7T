@@ -6,6 +6,10 @@ import matplotlib.pyplot as plt
 from scipy import stats
 
 data_path = '/data/pt_02661_raw/Heatpain/derivatives'
+result_path = '/data/pt_02661_raw/Heatpain/manuscript/results/'
+
+plt.rcParams['svg.fonttype'] = 'none'
+plt.rcParams['font.family'] = 'Arial'
 
 subjects = np.arange(1, 42)
 # delete subjects that have been measured twice
@@ -68,7 +72,7 @@ plt.tight_layout()
 ax.spines['top'].set_visible(False)
 ax.spines['right'].set_visible(False)
 ax.spines['bottom'].set_visible(False)
-f.savefig(os.path.join(data_path, 'results', 'individual_max_peak_' + region + '_raw_beta.svg'),
+f.savefig(os.path.join(result_path, 'individual_max_peak_' + region + '_raw_beta.svg'),
           transparent=True, format='svg', bbox_inches='tight')
 plt.show()
 

@@ -8,7 +8,7 @@ import seaborn as sns
 from scipy.stats import pearsonr, ttest_1samp
 
 data_path = '/data/pt_02661_raw/Heatpain/derivatives'
-result_path = '/data/pt_02661_raw/Heatpain/derivatives/results/even_odd'
+result_path = '/data/pt_02661_raw/Heatpain/manuscript/results/'
 
 dataset = 'both'  # dataset2, dataset3 or both
 
@@ -30,12 +30,18 @@ stat = 'zstat'  # cope zstat
 plot_single_sub = False
 plot_correlations = True
 
+selected_subjects = ['sub-sspr21', 'sub-sspr27', 'sub-sspr41']
+
 even_color = [216/255, 179/255, 101/255]
 odd_color = [90/255, 180/255, 172/255]
 mix_color = [0.6, 0.7, 0.5]
+bar_color = 'darkgray'
+selected_bar_color = 'dimgray'
 
 sns.set_context("poster")
 sns.set_style("ticks")
+plt.rcParams['svg.fonttype'] = 'none'
+plt.rcParams['font.family'] = 'Arial'
 
 selected_slices_even = []
 selected_slices_odd = []
@@ -185,9 +191,11 @@ print('t({}): {:.3f}, p = {:.3g}'.format(int(t_test.df), t_test.statistic, t_tes
 print('Cohens d (on Fisher z): {:.3f}'.format(z_corr.mean() / z_corr.std(ddof=1)))
 
 if plot_correlations:
-    corr_df = pd.DataFrame({'correlation': correlations})
-    fig, ax = plt.subplots(1, 1, figsize=(12,4))
-    ax.bar(corr_df.index + 1, corr_df['correlation'], color='darkgray')
+    sub_ids = ['sub-sspr' + '{:02d}'.format(isub) for isub in subjects]
+    corr_df = pd.DataFrame({'sub': sub_ids, 'correlation': correlations})
+    bar_colors = [selected_bar_color if s in selected_subjects else bar_color for s in corr_df['sub']]
+    fig, ax = plt.subplots(1, 1, figsize=(15,4))
+    ax.bar(corr_df.index + 1, corr_df['correlation'], color=bar_colors)
     #ax.set_title('Correlation for each participant')
     #ax.set_xlabel('Subject index')
     ax.set_ylabel('Correlation')

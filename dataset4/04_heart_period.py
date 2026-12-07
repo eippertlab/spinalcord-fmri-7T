@@ -16,7 +16,7 @@ from heart_GUI import r_peak_GUI
 main_path = '/data/pt_02661_raw/Heatpain_behav/data'
 raw_path = os.path.join(main_path, 'raw_data')
 output_path = os.path.join(main_path, 'derivatives')
-result_path = os.path.join(output_path, 'results')
+result_path = '/data/pt_02661_raw/Heatpain/manuscript/results/'
 
 new_sr = 10
 baseline = (-5, 0)  # interval for baseline correction

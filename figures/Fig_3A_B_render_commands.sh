@@ -1,6 +1,6 @@
 #!/bin/bash
 
-result_dir=/data/pt_02661_raw/Heatpain/derivatives/results/screenshots
+result_dir=/data/pt_02661_raw/Heatpain/manuscript/results/screenshots
 
 mkdir -p $result_dir
 
@@ -20,8 +20,8 @@ for dataset in dataset2 dataset3 both; do
 	if [[ (${dataset} = "dataset2") ]]; then
 		x_coord=75
 		y_coord=71
-		z_coords=(834 \
-		855 \
+		z_coords=(832 \
+		850 \
 		790)
 	fi
 	
@@ -30,14 +30,14 @@ for dataset in dataset2 dataset3 both; do
 		y_coord=71
 		z_coords=(828 \
 		851 \
-		792)
+		796)
 	fi
 	
 	if [[ (${dataset} = "both") ]]; then
 		x_coord=73
 		y_coord=71
-		z_coords=(831 \
-        	850 \
+		z_coords=(833 \
+        	852 \
         	791)
 	fi
 	
@@ -49,7 +49,7 @@ for dataset in dataset2 dataset3 both; do
 		fsleyes render -of coronal_${x_coord}_${y_coord}_${z_coords[$z_coord]}_cursor.png -yh -zh -hl -vl ${x_coord} ${y_coord} ${z_coords[$z_coord]} --xcentre  0.03423  0.655 --xzoom 3100 /data/u_uhorn_software/sct_6.1/data/PAM50/template/PAM50_t2.nii.gz -dr 0 4500 /data/pt_02661_raw/Heatpain/derivatives/group_analysis/${dataset}/${design}_design_2mm_susan_vasa2/PAM50_cord/uncorr_t_map_cope1_99.nii.gz --cmap red-yellow -dr 0 4
 		
 		# coronal view with C5/C6/C7
-		fsleyes render -of coronal_${x_coord}_${y_coord}_${z_coords[$z_coord]}_levels.png -yh -zh -hl -vl ${x_coord} ${y_coord} ${z_coords[$z_coord]} --xcentre  0.03423  0.655 --xzoom 3100 /data/u_uhorn_software/sct_6.1/data/PAM50/template/PAM50_t2.nii.gz -dr 0 4500 /data/pt_02661_raw/Heatpain/derivatives/group_analysis/${dataset}/${design}_design_2mm_susan_vasa2/PAM50_cord/uncorr_t_map_cope1_99.nii.gz --cmap red-yellow -dr 0 4 /data/pt_02661_raw/Heatpain/derivatives/group_analysis/both/C5_cut.nii.gz --overlayType label --lut random --outline --outlineWidth 1 /data/pt_02661_raw/Heatpain/derivatives/group_analysis/both/C6_cut.nii.gz --overlayType label --lut random --outline --outlineWidth 1 /data/pt_02661_raw/Heatpain/derivatives/group_analysis/both/C7_cut.nii.gz --overlayType label --lut random --outline --outlineWidth 1
+		fsleyes render -of coronal_${x_coord}_${y_coord}_${z_coords[$z_coord]}_levels.png -yh -zh -hl -vl ${x_coord} ${y_coord} ${z_coords[$z_coord]} --xcentre  0.03423  0.655 --xzoom 3100 /data/u_uhorn_software/sct_6.1/data/PAM50/template/PAM50_t2.nii.gz -dr 0 4500 /data/pt_02661_raw/Heatpain/derivatives/group_analysis/${dataset}/${design}_design_2mm_susan_vasa2/PAM50_cord/uncorr_t_map_cope1_99.nii.gz --cmap red-yellow -dr 0 4 /data/pt_02661_raw/Heatpain/derivatives/masks/C5_cut_${dataset}.nii.gz --overlayType label --lut random --outline --outlineWidth 1 /data/pt_02661_raw/Heatpain/derivatives/masks/C6_cut_${dataset}.nii.gz --overlayType label --lut random --outline --outlineWidth 1 /data/pt_02661_raw/Heatpain/derivatives/masks/C7_cut_${dataset}.nii.gz --overlayType label --lut random --outline --outlineWidth 1
 		
 		# axial view
 		fsleyes render -of axial_${x_coord}_${y_coord}_${z_coords[$z_coord]}.png -xh -yh -hc -hl -vl ${x_coord} ${y_coord} ${z_coords[$z_coord]} --zcentre -0.00322  0.03382 --zzoom 2000 /data/u_uhorn_software/sct_6.1/data/PAM50/template/PAM50_t2.nii.gz -dr 0 4500 /data/pt_02661_raw/Heatpain/derivatives/group_analysis/${dataset}/${design}_design_2mm_susan_vasa2/PAM50_cord/uncorr_t_map_cope1_99.nii.gz --cmap red-yellow -dr 0 4
@@ -72,24 +72,24 @@ for dataset in dataset2 dataset3 both; do
 	cd $dataset
 	
 	if [[ (${dataset} = "dataset2") ]]; then
-		x_coord=75
+		x_coord=74
 		y_coord=69
-		z_coords=(831 \
-		844)
+		z_coords=(833 \
+		838)
 	fi
 	
 	if [[ (${dataset} = "dataset3") ]]; then
 		x_coord=75
 		y_coord=70
-		z_coords=(831 \
+		z_coords=(827 \
 		849)
 	fi
 	
 	if [[ (${dataset} = "both") ]]; then
 		x_coord=75
-		y_coord=69
-		z_coords=(827 \
-		844)
+		y_coord=70
+		z_coords=(826 \
+		845)
 	fi
 	
 	for (( z_coord=0; z_coord<${#z_coords[@]}; z_coord++ ));do 

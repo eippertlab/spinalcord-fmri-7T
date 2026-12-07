@@ -8,6 +8,11 @@ import matplotlib.pyplot as plt
 from scipy import stats
 
 data_path = '/data/pt_02661_raw/Heatpain/derivatives'
+result_path = '/data/pt_02661_raw/Heatpain/manuscript/results/'
+
+
+plt.rcParams['svg.fonttype'] = 'none'
+plt.rcParams['font.family'] = 'Arial'
 
 subjects = np.arange(1, 42)
 # delete subjects that have been measured twice
@@ -87,6 +92,6 @@ if make_plot:
     ax.set_xlabel('Participant')
     ax.set_ylabel('Segment')
     ax.set_xticklabels([])
-    f.savefig(os.path.join(data_path, 'results', 'heat_map_' + region + '_single_subjects_raw_beta.svg'),
+    f.savefig(os.path.join(result_path, 'heat_map_' + region + '_single_subjects_raw_beta.svg'),
               transparent=True, format='svg', bbox_inches='tight')
     plt.show()

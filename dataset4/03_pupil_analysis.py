@@ -38,7 +38,7 @@ import seaborn as sns
 
 raw_path = '/data/pt_02661_raw/Heatpain_behav/data/raw_data'
 output_path = '/data/pt_02661_raw/Heatpain_behav/data/derivatives'
-result_path = '/data/pt_02661_raw/Heatpain_behav/data/derivatives/results'
+result_path = '/data/pt_02661_raw/Heatpain/manuscript/results/'
 
 interval = [-5, 35]  # interval for cutting and plotting the data
 baseline_interval = [-0.1, 0]
@@ -436,7 +436,7 @@ if group_plot:
     
     ax2.plot(x, mean_rep, color=color3)
     ax2.fill_between(x, mean_rep - sem_rep, mean_rep + sem_rep, 
-                     alpha=0.4, color=color3)
+                     alpha=0.4, color=color3, rasterized=True)
     ax2.set(ylabel='Pupil dilation (z-scored)')
     ax2.set(xlabel='Time (seconds)')
 

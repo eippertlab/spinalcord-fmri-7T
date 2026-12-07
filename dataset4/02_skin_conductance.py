@@ -15,9 +15,11 @@ import matplotlib.patches as patches
 main_path = '/data/pt_02661_raw/Heatpain_behav/data'
 raw_path = os.path.join(main_path, 'raw_data')
 output_path = os.path.join(main_path, 'derivatives')
-result_path = os.path.join(output_path, 'results')
+result_path = '/data/pt_02661_raw/Heatpain/manuscript/results/'
 
 color2 = [35/255, 139/255, 69/255]
+plt.rcParams['svg.fonttype'] = 'none'
+plt.rcParams['font.family'] = 'Arial'
 
 if not os.path.exists(output_path):
     os.makedirs(output_path)
@@ -39,9 +41,6 @@ outlier = False
 plot = False
 group_plot = True
 
-new_rc_params = {"font.family": 'Arial', "font.size": 12, "font.serif": [],
-                 "svg.fonttype": 'none'}
-mpl.rcParams.update(new_rc_params)
 
 for isub in subjects:
     sub_id = 'sub-cr' + '{:02d}'.format(isub)

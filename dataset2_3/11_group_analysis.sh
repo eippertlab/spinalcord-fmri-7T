@@ -19,6 +19,7 @@
 #  11. cut_masks           masks cut to each dataset's slice window
 #  12. randomise           TFCE in the whole cord and in the target ROI (left dorsal horn C6)
 #  13. randomise_atlas     TFCE within the laminar atlas ROIs (left C6)
+#  14. extract_copes	   per-subject template-space cope values of every voxel in a mask (read by Fig_4B and Fig_4C)
 
 # -----------------------------------------------------------------------------
 # Which steps do you want to run?
@@ -31,12 +32,13 @@ tsnr2template_100=0
 average_epi=0
 average_tsnr=0
 average_tsnr_100=0
-signal_limits=0
+signal_limits=1
 collect_copes=0
-create_masks=1
+create_masks=0
 cut_masks=0
 randomise_cord_roi=0
 randomise_atlas=0
+extract_copes=0
 
 parallel_subjects=1      # 1 = per-subject steps for all subjects in parallel
 
@@ -62,6 +64,10 @@ randomise_opts="-v 2 -1 --uncorrp -T -x -c 2.3 -C 2.3"
 randomise_seed=1            # fixed seed -> reproducible permutation p-values (empty = random)
 roi_mask=dh_left_C6         # target ROI (in masks/)
 atlas_masks="atlas_C6_L1L2_left_PAM50 atlas_C6_L3L4_left_PAM50 atlas_C6_L5L6_left_PAM50 atlas_C6_L7ToL9_left_PAM50"
+
+# extract copes: analyses and masks
+extract_analyses="block_design_2mm_susan"
+extract_masks="dh_left PAM50_cord"
 
 # signal_limits: which copes define where subjects have data
 signal_ref_analysis=block_design_2mm_susan
@@ -406,6 +412,32 @@ step_randomise_atlas() {
 
 
 # =============================================================================
+# Extraction of subject-level copes (14)
+# =============================================================================
+
+# all voxels of the whole-length (uncut) mask, one column per voxel:
+# rows 1-3 = x, y, z voxel coordinates in PAM50, row 4 = cope value
+step_extract_copes() {
+	for analysis in $extract_analyses; do
+		for subject in {1..41}; do
+			local sub=$(sub_of $subject)
+			local d=$project_dir/derivatives/sub-sspr${sub}/copes_templatespace/${analysis}
+			[ -f $d/cope1.nii.gz ] || { echo "sub-${sub}: missing ${d}/cope1, run copes2template"; continue; }
+			echo "Extracting copes: ${analysis} / sub-${sub}"
+			mkdir -p $d/extracted
+			for mask in $extract_masks; do
+				local m=$mask_dir/${mask}
+				[ $mask = PAM50_cord ] && m=$pam50_cord
+				for cope in $(seq 1 $(num_copes_of $analysis)); do
+					fslmeants -i $d/cope${cope} -m $m --showall -o $d/extracted/${mask}_cope${cope}_all.txt
+				done
+			done
+		done
+	done
+}
+
+
+# =============================================================================
 # Run
 # =============================================================================
 if [ $((normalize_func + copes2template + tsnr2template + tsnr2template_100)) -gt 0 ]; then
@@ -428,5 +460,6 @@ fi
 [ $cut_masks          -eq 1 ] && step_cut_masks
 [ $randomise_cord_roi -eq 1 ] && step_randomise_cord_roi
 [ $randomise_atlas    -eq 1 ] && step_randomise_atlas
+[ $extract_copes      -eq 1 ] && step_extract_copes
 
 echo "Done."

@@ -16,7 +16,10 @@ import matplotlib as mpl
 import nibabel as nib
 
 project_dir = '/data/pt_02661_raw/Heatpain/derivatives/group_analysis'
-out_dir = '/data/pt_02661_raw/Heatpain/derivatives/results/spatial_specificity'
+result_path = '/data/pt_02661_raw/Heatpain/manuscript/results/'
+
+plt.rcParams['svg.fonttype'] = 'none'
+plt.rcParams['font.family'] = 'Arial'
 
 dataset = 'both'
 design = 'block_design_2mm_susan_vasa2'
@@ -120,12 +123,12 @@ gm = data_thresh[data_thresh['roi'] == 'gm']
 wm = data_thresh[data_thresh['roi'] == 'wm']
 
 x1 = gm["x"].values
-# x2 = whole["x"].values
-x2 = wm["x"].values
+x2 = whole["x"].values
+# x2 = wm["x"].values
 
 y1 = gm["y"].values
-# y2 = whole["y"].values
-y2 = wm["y"].values
+y2 = whole["y"].values
+# y2 = wm["y"].values
 
 
 # Spatial specificity of BOLD responses.
@@ -137,14 +140,18 @@ color_gm = "red"
 with sns.plotting_context('paper', font_scale=2):
     fig, axScatter = plt.subplots(figsize=(12, 7))
         
-    sns.regplot(data=wm, marker='o', x='x', y='y',
+    sns.regplot(data=whole, marker='o', x='x', y='y',
                 fit_reg=False, x_jitter=0.5, seed=np.random.seed(2),
                 y_jitter=0.5, color="grey", ax=axScatter,
-                scatter_kws={'alpha': 0.3, 's': 8}, label="White matter")
+                scatter_kws={'alpha': 0.3, 's': 8, 
+                             'rasterized': True}, 
+                label="Whole cord")
     sns.regplot(data=gm, marker='o', x='x', y='y',
                 fit_reg=False, x_jitter=0.5, seed=np.random.seed(22),
                 y_jitter=0.5, color=color_gm, ax=axScatter,
-                scatter_kws={'alpha': 0.3, 's': 8}, label="Gray matter")
+                scatter_kws={'alpha': 0.3, 's': 8, 
+                             'rasterized': True}, 
+                label="Grey matter")
   
     axScatter.set_xlim([55, 85])
     axScatter.set_ylim([62, 83])
@@ -187,7 +194,7 @@ with sns.plotting_context('paper', font_scale=2):
     
     mpl.axes.Axes.set_aspect(axScatter, aspect="equal")
     # save
-    plt.savefig(os.path.join(out_dir, 
+    plt.savefig(os.path.join(result_path, 
                              'spatial_spec_{}_{}_{}_{}_gm.svg'.format(dataset, 
                                                                       design, 
                                                                       stat, 

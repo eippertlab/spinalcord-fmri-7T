@@ -9,10 +9,10 @@ import seaborn as sns
 from scipy import stats
 
 project_dir = '/data/pt_02661_raw/Heatpain/derivatives/group_analysis'
-out_dir = '/data/pt_02661_raw/Heatpain/derivatives/results/even_odd'
+result_path = '/data/pt_02661_raw/Heatpain/manuscript/results/'
 
-if not os.path.exists(out_dir):
-    os.makedirs(out_dir)
+if not os.path.exists(result_path):
+    os.makedirs(result_path)
 
 dataset = 'both'
 design = 'block_design_2mm_susan_even_odd_vasa2'
@@ -23,6 +23,8 @@ vl_color = [42/255, 77/255, 105/255]  # dark blue
 dr_color = [244/255, 125/255, 125/255]  # bright red
 dl_color = [178/255, 34/255, 34/255]  # dark red
 
+plt.rcParams['svg.fonttype'] = 'none'
+plt.rcParams['font.family'] = 'Arial'
 
 def get_dataframe(mask):
     group_path = (os.path.join(project_dir, dataset, design, 'PAM50_cord'))
@@ -228,6 +230,6 @@ axs[2, 2].text(5, -2, 'r = ' + str(np.round(r, 3)), horizontalalignment='right',
 
 axs[2, 2].text(-1, 5, 'Dorsal horn left')
 
-fig.savefig(os.path.join(out_dir, 'even_odd_correl_all_regions.svg'), transparent=True, format='svg', bbox_inches='tight')
+fig.savefig(os.path.join(result_path, 'even_odd_correl_all_regions.svg'), transparent=True, format='svg', bbox_inches='tight')
 
 plt.show()
